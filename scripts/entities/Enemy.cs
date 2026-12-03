@@ -11,6 +11,9 @@ public abstract partial class Enemy : CharacterBody2D, ICombatant
 {
 	public const string GroupName = "enemies";
 
+	/*the wave manager listens to this to count defeated enemies (WaveManager.cs)*/
+	[Signal] public delegate void DefeatedEventHandler(Enemy enemy);
+
 	protected AnimatedSprite2D animatedSprite;
 
 	/*speed key*/
@@ -86,6 +89,8 @@ public abstract partial class Enemy : CharacterBody2D, ICombatant
 			Shadow.AddTo(this, shadowWidth, shadowOffsetY);
 		if (IsElite)
 			SpawnAura(EliteColor);
+		if (BossLevel > 0)
+			SpawnAura(BossColor);
 	}
 
 	/*basic enemy behaviour: walk to the player and hit them when close.
@@ -188,6 +193,11 @@ public abstract partial class Enemy : CharacterBody2D, ICombatant
 
 		/*the player can steal the element from the orb*/
 		ElementOrb.Drop(GetParent(), GlobalPosition, elementType);
+		/*sometimes a health orb too (bosses always drop a few, HealthOrb.cs)*/
+		HealthOrb.DropFor(this);
+		RunStats.EnemiesDefeated++;
+		SfxManager.Play(BossLevel > 0 ? "boss_death" : "enemy_death");
+		EmitSignal(SignalName.Defeated, this);
 
 		if (!PlayAnimation("death"))
 			QueueFree();
@@ -196,7 +206,8 @@ public abstract partial class Enemy : CharacterBody2D, ICombatant
 	/*shows and applies the status effect on the enemy, NONE clears it*/
 	public void ApplyStatus(ElementType element) => status.Apply(element);
 
-	public void ApplyKnockback(Vector2 force) => status.ApplyKnockback(force);
+	/*bosses barely get pushed around*/
+	public void ApplyKnockback(Vector2 force) => status.ApplyKnockback(BossLevel > 0 ? force * BossKnockbackTaken : force);
 
 	/*changes the enemy's element (used by the spawner)*/
 	public void SetElement(ElementType element)

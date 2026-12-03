@@ -15,6 +15,9 @@
 [ext_resource type="PackedScene" path="res://scenes/entities/enemies/goblin.tscn" id="11_goblin"]
 [ext_resource type="PackedScene" path="res://scenes/entities/enemies/demon_sword.tscn" id="12_demon"]
 [ext_resource type="PackedScene" path="res://scenes/entities/enemies/skeleton_knight.tscn" id="13_skeleton"]
+[ext_resource type="Script" path="res://scripts/levels/Level.cs" id="14_level"]
+[ext_resource type="Script" path="res://scripts/levels/Portal.cs" id="15_portal"]
+[ext_resource type="Script" path="res://scripts/levels/WaveManager.cs" id="16_waves"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_p0"]
 atlas = ExtResource("6_portal")
@@ -145,6 +148,13 @@ animations = [{
 
 [node name="Grassland" type="Node2D" unique_id=308208661]
 texture_filter = 1
+script = ExtResource("14_level")
+LevelName = "The Grassland"
+Subtitle = "Map 1"
+MapSize = Vector2(3264, 1632)
+MusicTrack = "res://assets/audio/music/grassland_theme.ogg"
+Atmosphere = 1
+VignetteStrength = 0.4
 
 [node name="Ground" type="Sprite2D" parent="." unique_id=1861917097]
 texture = ExtResource("1_ground")
@@ -3752,13 +3762,17 @@ scale = Vector2(2, 2)
 sprite_frames = SubResource("SpriteFrames_portal")
 autoplay = "default"
 offset = Vector2(0, -56)
+script = ExtResource("15_portal")
+TargetScene = "res://undead.tscn"
+Destination = "the Undead Crypt"
 
 [node name="Player" parent="Objects" unique_id=2013130420 instance=ExtResource("7_fde1s")]
 position = Vector2(12, 723)
 
 [node name="EnemySpawner" type="Node2D" parent="Objects"]
 script = ExtResource("10_spawner")
-EnemyScenes = Array[PackedScene]([ExtResource("11_goblin"), ExtResource("12_demon"), ExtResource("13_skeleton")])
+EnemyScenes = Array[PackedScene]([ExtResource("11_goblin"), ExtResource("11_goblin"), ExtResource("12_demon"), ExtResource("13_skeleton")])
+AutoSpawn = false
 
 [node name="SpawnPoint01" type="Marker2D" parent="Objects/EnemySpawner"]
 position = Vector2(3120, 1440)
@@ -3789,3 +3803,19 @@ position = Vector2(1600, 320)
 
 [node name="SpawnPoint10" type="Marker2D" parent="Objects/EnemySpawner"]
 position = Vector2(1897, 1053)
+
+[node name="WaveManager" type="Node2D" parent="Objects"]
+script = ExtResource("16_waves")
+Waves = 4
+FirstWaveEnemies = 5
+ExtraEnemiesPerWave = 3
+MaxAlive = 4
+MiniBossWave = 3
+MiniBossScene = ExtResource("11_goblin")
+MiniBossName = "Grukk, the Goblin Warchief"
+MiniBossElement = 2
+FinalBossOnLastWave = true
+FinalBossScene = ExtResource("12_demon")
+FinalBossName = "Ashblade, Demon of the Fields"
+FinalBossElement = 1
+HazardMask = 75

@@ -13,6 +13,13 @@ public partial class Tutorial : PanelContainer
 {
 	public const string FirstLevel = "res://grassland.tscn";
 
+	/*the tutorial on screen right now (null when there is none)*/
+	public static Tutorial Current { get; private set; }
+
+	/*index of the "defeat an enemy" step, the first wave waits for it (WaveManager.cs)*/
+	public const int FirstCombatStep = 3;
+	public int Step => step;
+
 	private Player player;
 	private Label stepLabel;
 	private Label textLabel;
@@ -37,8 +44,15 @@ public partial class Tutorial : PanelContainer
 	{
 	}
 
+	public override void _ExitTree()
+	{
+		if (Current == this)
+			Current = null;
+	}
+
 	public override void _Ready()
 	{
+		Current = this;
 		startPosition = player.GlobalPosition;
 		steps = new (string, Func<bool>)[]
 		{

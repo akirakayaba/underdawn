@@ -1,0 +1,152 @@
+UNDER DAWN - WORK LOG
+=====================
+Started: 2026-12-02 (America/Toronto)
+Godot 4.7.2 mono, .NET 8. Everything below was built and run with that version.
+
+[setup]
+- Unzipped the project and looked through both maps:
+    map 1 = grassland.tscn (res://grassland.tscn, the first level from the title screen)
+    map 2 = undead.tscn    (new, untracked in git: ground + props + lights + its own camera,
+                            but no player, no collisions, no enemies)
+- Built the C# project and ran the existing test suite before changing anything:
+    73 checks, 0 failures (baseline).
+- Already done in the repo from the sprint doc (so not redone):
+    * tutorial for movement / attacks / element stealing with progress flags (Tutorial.cs)
+    * error / warning / crash logging to a local file with timestamps + type (ErrorLogger.cs)
+    * placeholder music (MusicManager.cs + tools/make_music.py)
+
+- Installed Godot 4.7.2 mono + .NET 8 in the work machine so every change below could be
+  compiled, run and screenshotted in the real engine (not just written blind).
+
+[map 2 - undead.tscn gets everything map 1 has]
+- Added the Player (with its camera + HUD) at an arrival spot in the bottom-left shrine room.
+- Removed the scene's own Camera2D (the player camera is used, same as grassland).
+- Camera limits / "can't walk off the map" now come from the map size of each level
+  (new Level.cs on the root of both maps), so the 1648x1456 undead map clamps correctly
+  instead of using grassland's 3264x1632 hard-coded limits.
+- Walls / void / water collision: generated assets/levels/Undead/PNG/undead_wall_mask.png from
+  the ground art (tools/make_undead_mask.py) and reused MaskCollision.cs (same system as the
+  grassland pit). Checked that all rooms form one connected walkable area.
+  BUG FOUND + FIXED: the void wraps around every room, so a filled collision polygon covered the
+  whole map and shoved the player to the edge. Added MaskCollision.OutlineOnly (wall segments
+  along every edge) and turned it on for undead.
+- Prop collisions: new PropCollisions.cs on undead's Objects node. Graves, crystals, rocks, ruins,
+  the lich, skull piles, dead trees, flame statues and the skull idol are solid; bones, plants and
+  thorn bushes stay walkable. The base box is measured from each texture's solid pixels so it
+  sits under the prop instead of under its drawn shadow (checked with debug collisions on).
+- Enemies: EnemySpawner with 20 spawn markers at room centres (skeleton-heavy enemy list) and a
+  WaveManager (5 waves, mini boss on wave 3, final boss on wave 5).
+- Kept the existing darkness (CanvasModulate) + 21 lights, and added a soft light around the
+  player so the crypt stays moody but readable.
+- Fixed a stale texture UID for undead_ground.png in undead.tscn (it was already wrong in the
+  uploaded zip and made Godot print a warning).
+
+[portal in map 1 -> map 2]
+- New Portal.cs on grassland's existing Portal sprite. Standing on its steps shows
+  "[F] Enter portal to the Undead Crypt" (the key follows the player's controls).
+  Pressing interact pulls the player into the ring, fades to black and loads undead.tscn.
+- Health and current element carry over through the portal (SaveManager carry-over), and the
+  run autosaves once the undead map has loaded, so Continue puts you in map 2.
+- In undead the player steps out of an arrival portal that closes behind them.
+- Portal has a glow light + swirling particles + a hum when you're near it.
+- Option LockedUntilWavesCleared (off by default so the portal always works as asked);
+  when on, it stays sealed and dim until every wave on the map is cleared.
+- BUG FOUND + FIXED: arrival portal disappeared instantly (tween ran in parallel with its delay).
+
+[sprint story: "Battle against randomized enemy waves with objectives, hazards and boss fights"]
+- Wave manager for the maps: new scripts/levels/WaveManager.cs (one per map, next to the
+  EnemySpawner whose enemy list + markers it uses; EnemySpawner got an AutoSpawn switch so the
+  old behaviour still exists). Grassland = 4 waves, Undead = 5 waves. Every number is an export
+  in the inspector (enemy counts, max alive, spawn rate, elite chance, survive time, bosses...).
+- Enemies are summoned near the player with a purple summoning circle first (gold for hunt
+  targets, red for the final boss), always in an open spot that can see the player, so they
+  don't get stuck behind the undead walls. Falls back to the spawner's markers.
+- Objectives for each wave, picked at random from wave 2 on:
+    Defeat (kill every enemy of the wave), Survive (timer), Hunt (kill the gold elites while
+    normal enemies keep coming), Boss. The first wave of the run is always a plain Defeat so it
+    works with the tutorial.
+- Randomized environmental hazards (new Hazard.cs), 1-2 random types per wave from wave 2 on,
+  each map has its own pool (ticked in the inspector):
+    fire patches (burn), poison pools, frost patches (freeze), lightning strikes (big hit +
+    paralyze), falling rocks (big hit + tremor). Every hazard shows a warning circle first,
+    hurts enemies too, and dashing/jumping dodges it like any other hit.
+- Mini bosses and final bosses: Enemy.BossLevel (1 = mini, 2 = final): much more health,
+  bigger, coloured aura, always chases, barely gets knocked back, boss health bar on the HUD.
+    Grassland: wave 3 "Grukk, the Goblin Warchief", wave 4 "Ashblade, Demon of the Fields"
+    Undead:    wave 3 "The Bone Warden",            wave 5 "Morvane, the Grave King"
+- Reset to the first wave on loss: Restart on the game-over screen now goes back to wave 1 of
+  map 1 (grassland) with stats reset, instead of reloading whatever map you died on.
+- Transitions: fade to black between maps (SceneManager.ChangeSceneWithFade), map title banner
+  on arrival, "Wave X" banner with the objective + hazards, "Wave Cleared!" + countdown to the
+  next wave, "Area Cleared" when a map is done. Clearing a wave heals 15.
+- Saving remembers the wave; Continue starts at the saved wave (a wave in progress restarts).
+- The first wave waits until the tutorial reaches the "defeat an enemy" step.
+- BUG FOUND + FIXED: hazard patches were drawn under the ground. Each level now has a
+  GroundEffects layer (above the floor, below characters) for hazards and summoning circles.
+
+[chores from the sprint doc]
+- Find and implement all music: added a second track for the undead map
+  (tools/make_undead_music.py -> assets/audio/music/undead_theme.ogg). MusicManager now switches
+  songs per level with a crossfade; the title screen goes back to the grassland song.
+  (Still procedurally generated placeholders like the existing song - swap in real music later.)
+- Find and implement all sound effects: new SfxManager autoload on the SFX bus (the existing
+  options-menu SFX volume now actually controls something). 28 sounds made by tools/make_sfx.py:
+  swings, hits, strong hits, charged attack, hurt, death, enemy death, boss death, boss roar,
+  dash, jump, slam, absorb, skill, burst, heal, portal, portal hum, wave start, wave clear,
+  victory, hazard warning, lightning, rock fall, fire, poison, ice, UI click (every button).
+  Replace any .wav with a real one of the same name.
+- Chance of enemies dropping health orbs: new HealthOrb.cs. 20% normal, 50% elite, mini boss
+  drops 2, final boss drops 3. Floats toward you when close, heals 15 on touch, never above max,
+  stays put if you're already at full health, blinks then fades after 18s.
+- Add a win screen: "Dawn Breaks" screen after the final boss of the final map, with run stats
+  (time, enemies defeated, waves cleared), Play Again / Title Screen. Winning clears the save.
+  The game-over screen also shows the run stats now (new RunStats.cs).
+- Update UI graphics for the final build:
+    * HUD: framed health panel with numbers + a damage trail (you see how much you just lost),
+      element colour dot, wave/objective panel with progress bar, boss bar, centred banners,
+      red pulsing screen edges at low health.
+    * Global theme: all buttons restyled (dark panel, gold border, hover glow, focus outline),
+      so title, pause, options, game over and win screens all match.
+    * Title screen: dawn-gradient backdrop over the grassland art that slowly drifts, rising
+      embers, gold title, tagline, controls hint. Pause menu dims the game behind it.
+- Balance health orb drops, enemy spawn counts and wave lengths: tuned in the scenes
+  (grassland waves 5 / 8 enemies, max 4-6 alive; undead 6 / 9 / 15, survive 35s +5s per wave,
+  boss health x5 mini / x9 final, wave clear heal 15, orb drop rates above). All are exports
+  in the WaveManager / HealthOrb so they're easy to keep tuning after playtesting.
+- Test edge cases: 11 new automated tests (37 tests / 139 checks total, all passing, ran the
+  suite several times to make sure nothing is flaky):
+    undead walls/camera/props, portal + carry over + autosave, defeat/survive/hunt objectives,
+    mini boss, final-map victory, tutorial gate, hazards + dash dodge, health orbs edge cases,
+    restart after death goes to wave 1, continue resumes saved wave.
+  Fixed two flaky test timings found along the way (test-only, not game bugs).
+  Also found + fixed a real one: the player could be hit (and die) while being pulled into the
+  portal - the player is now invulnerable while input is locked.
+- Export and test the executable: added export_presets.cfg (Windows Desktop + Linux), so it's
+  Project > Export > Export Project. I installed the export templates and tried, but the .NET
+  publish step needs runtime packs from nuget.org, which this work machine can't reach.
+  NOT DONE HERE - export on your PC (with internet) using the preset.
+- Confirm all non-functional requirements have been met: NOT DONE - the NFR list wasn't in the
+  zip or the screenshot, so there was nothing to check against.
+
+[looks]
+- Both maps: soft vignette, floating particles (pollen + leaves in grassland, fog + spirit motes
+  in the crypt), smoother camera follow.
+- Portal glow + swirl, player light in the crypt, summoning circles, hazard effects.
+
+[dev tools added]
+- tests/screenshot.tscn: opens a level, sets up a situation (wave / boss / hazards / victory /
+  orbs) and saves a screenshot. Used it to check every visual change in the real engine.
+- tools/make_sfx.py, tools/make_undead_music.py, tools/make_undead_mask.py.
+
+[files]
+new:      scripts/levels/Level.cs, Portal.cs, WaveManager.cs, Hazard.cs, PropCollisions.cs
+          scripts/entities/HealthOrb.cs, scripts/core/SfxManager.cs, RunStats.cs
+          assets/audio/sfx/*.wav, assets/audio/music/undead_theme.ogg,
+          assets/levels/Undead/PNG/undead_wall_mask.png, export_presets.cfg,
+          tests/ScreenshotTool.cs + screenshot.tscn, tools/make_*.py, WORK_LOG.txt
+changed:  grassland.tscn, undead.tscn, project.godot (SfxManager autoload), hud.tscn,
+          title_screen_ui.tscn, pause_ui.tscn, underdawn_theme.tres, Player.cs, PlayerMoves.cs,
+          Enemy.cs, EnemyVariants.cs, Combat.cs, SaveManager.cs, SceneManager.cs,
+          MusicManager.cs, EnemySpawner.cs, MaskCollision.cs, Hud.cs, Tutorial.cs,
+          TitleMenu.cs, tests/TestRunner.cs, README.md, .gitignore
+Nothing was committed to git - all changes are left as working-tree changes for you to review.

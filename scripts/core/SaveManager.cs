@@ -2,7 +2,7 @@
 //Description:	Autoload that saves to user://save.cfg
 //				settings	music / sfx volume, fullscreen
 //				controls	the key for every action the player remapped
-//				run			the current playthrough (level, position, health, element)
+//				run			the current playthrough (level, position, health, element, wave)
 //				progress	whether the tutorial is done
 
 using System.Collections.Generic;
@@ -26,6 +26,17 @@ public partial class SaveManager : Node
 	private readonly ConfigFile config = new();
 	private readonly Dictionary<string, Godot.Collections.Array<InputEvent>> defaultControls = new();
 	private bool pendingRun;
+
+	/*health / element carried through a portal to the next map (not written to disk)*/
+	private bool hasCarryOver;
+	private int carryHealth;
+	private ElementType carryElement;
+
+	/*set by a portal so the next level saves the run once it has loaded (Level.cs)*/
+	public bool AutoSaveOnArrival { get; set; }
+
+	/*wave to start at after continuing (WaveManager.cs), -1 = start from wave 1*/
+	private int pendingWave = -1;
 
 	public override void _Ready()
 	{
@@ -169,12 +180,17 @@ public partial class SaveManager : Node
 		config.SetValue("run", "y", player.GlobalPosition.Y);
 		config.SetValue("run", "health", player.Health);
 		config.SetValue("run", "element", (int)player.CurrentElement);
+		/*the wave the player is on, a wave in progress starts over when continuing*/
+		config.SetValue("run", "wave", WaveManager.Instance != null && IsInstanceValid(WaveManager.Instance) ? WaveManager.Instance.SaveableWave : 0);
+		config.SetValue("run", "time", RunStats.Time);
+		config.SetValue("run", "kills", RunStats.EnemiesDefeated);
 		Save();
 	}
 
 	public void DeleteRun()
 	{
 		pendingRun = false;
+		pendingWave = -1;
 		if (!HasRun)
 			return;
 		config.EraseSection("run");
@@ -187,6 +203,9 @@ public partial class SaveManager : Node
 		if (!HasRun)
 			return;
 		pendingRun = true;
+		pendingWave = (int)config.GetValue("run", "wave", 0);
+		RunStats.Time = (float)config.GetValue("run", "time", 0f);
+		RunStats.EnemiesDefeated = (int)config.GetValue("run", "kills", 0);
 		SceneManager.Instance.ChangeScene((string)config.GetValue("run", "scene"));
 	}
 
@@ -203,6 +222,33 @@ public partial class SaveManager : Node
 		element = (ElementType)(int)config.GetValue("run", "element");
 		return true;
 	}
+
+	/*the wave saved with the continued run, only handed out once*/
+	public int TakePendingWave()
+	{
+		int wave = pendingWave;
+		pendingWave = -1;
+		return wave;
+	}
+
+	public void SetCarryOver(int health, ElementType element)
+	{
+		hasCarryOver = true;
+		carryHealth = health;
+		carryElement = element;
+	}
+
+	public bool TryTakeCarryOver(out int health, out ElementType element)
+	{
+		health = carryHealth;
+		element = carryElement;
+		if (!hasCarryOver)
+			return false;
+		hasCarryOver = false;
+		return true;
+	}
+
+	public void ClearCarryOver() => hasCarryOver = false;
 
 	// ---- progress ----
 

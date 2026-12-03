@@ -3,42 +3,234 @@
 [ext_resource type="Script" path="res://scripts/ui/Hud.cs" id="1_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/skill_slot.tscn" id="2_slot"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+bg_color = Color(0.06, 0.06, 0.08, 0.82)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.55, 0.45, 0.28, 0.9)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 4
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg"]
-bg_color = Color(0.15, 0.05, 0.05, 0.8)
+bg_color = Color(0.12, 0.04, 0.04, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0, 0, 0, 0.8)
 corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fill"]
-bg_color = Color(0.85, 0.15, 0.15, 1)
+bg_color = Color(0.86, 0.17, 0.2, 1)
+border_width_bottom = 4
+border_color = Color(0.6, 0.08, 0.12, 1)
 corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_right = 3
 corner_radius_bottom_left = 3
 
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_trail_bg"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_trail"]
+bg_color = Color(1, 0.85, 0.55, 0.85)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wave_bg"]
+bg_color = Color(0.12, 0.12, 0.14, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_wave_fill"]
+bg_color = Color(0.95, 0.75, 0.35, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_bg"]
+bg_color = Color(0.08, 0.02, 0.04, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.55, 0.45, 0.28, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_fill"]
+bg_color = Color(0.7, 0.15, 0.9, 1)
+border_width_bottom = 5
+border_color = Color(0.45, 0.08, 0.6, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dot"]
+bg_color = Color(1, 1, 1, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0, 0, 0, 0.7)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
 [node name="Hud" type="CanvasLayer"]
+layer = 2
 script = ExtResource("1_hud")
 
-[node name="PlayerHealthBar" type="ProgressBar" parent="."]
-offset_left = 16.0
-offset_top = 16.0
-offset_right = 216.0
-offset_bottom = 36.0
+[node name="StatusPanel" type="PanelContainer" parent="."]
+offset_left = 14.0
+offset_top = 14.0
+offset_right = 270.0
+offset_bottom = 92.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="VBox" type="VBoxContainer" parent="StatusPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Header" type="HBoxContainer" parent="StatusPanel/VBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="HpLabel" type="Label" parent="StatusPanel/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.95, 0.85, 0.65, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 16
+text = "Health"
+
+[node name="HealthValue" type="Label" parent="StatusPanel/VBox/Header"]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 16
+text = "100 / 100"
+horizontal_alignment = 2
+
+[node name="Bars" type="Control" parent="StatusPanel/VBox"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="DamageTrail" type="ProgressBar" parent="StatusPanel/VBox/Bars"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_trail")
+step = 0.1
+value = 100.0
+show_percentage = false
+
+[node name="PlayerHealthBar" type="ProgressBar" parent="StatusPanel/VBox/Bars"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxEmpty_trail_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_fill")
 step = 1.0
 value = 100.0
 show_percentage = false
 
-[node name="ElementLabel" type="Label" parent="."]
-offset_left = 16.0
-offset_top = 40.0
-offset_right = 216.0
-offset_bottom = 63.0
+[node name="ElementRow" type="HBoxContainer" parent="StatusPanel/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="ElementDot" type="Panel" parent="StatusPanel/VBox/ElementRow"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dot")
+
+[node name="ElementLabel" type="Label" parent="StatusPanel/VBox/ElementRow"]
+layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 16
 text = "Element: None"
+
+[node name="WavePanel" type="PanelContainer" parent="."]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -284.0
+offset_top = 14.0
+offset_right = -14.0
+offset_bottom = 96.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="VBox" type="VBoxContainer" parent="WavePanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="WaveLabel" type="Label" parent="WavePanel/VBox"]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+theme_override_colors/font_color = Color(0.95, 0.8, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 22
+text = "Wave 1/3"
+
+[node name="ObjectiveLabel" type="Label" parent="WavePanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 15
+text = "Get ready..."
+autowrap_mode = 3
+
+[node name="WaveProgress" type="ProgressBar" parent="WavePanel/VBox"]
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_wave_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_wave_fill")
+max_value = 1.0
+step = 0.001
+show_percentage = false
 
 [node name="SkillBar" type="HBoxContainer" parent="."]
 anchors_preset = 2
@@ -63,6 +255,71 @@ Action = "skill"
 layout_mode = 2
 Action = "burst"
 
+[node name="BossBar" type="VBoxContainer" parent="."]
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -240.0
+offset_top = -78.0
+offset_right = 240.0
+offset_bottom = -22.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="BossName" type="Label" parent="BossBar"]
+layout_mode = 2
+theme_type_variation = &"HeaderLabel"
+theme_override_colors/font_color = Color(0.95, 0.85, 0.7, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+text = "Boss"
+horizontal_alignment = 1
+
+[node name="BossHealth" type="ProgressBar" parent="BossBar"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_boss_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_boss_fill")
+step = 1.0
+value = 100.0
+show_percentage = false
+
+[node name="Banner" type="VBoxContainer" parent="."]
+visible = false
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 110.0
+offset_bottom = 230.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="Banner"]
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+theme_override_colors/font_color = Color(1, 0.9, 0.7, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.03, 0.02, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 46
+text = "Wave 1"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Banner"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.9, 0.85, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 18
+text = "Defeat 5 enemies"
+horizontal_alignment = 1
+
 [node name="GameOver" type="Control" parent="."]
 process_mode = 3
 visible = false
@@ -80,7 +337,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0, 0, 0, 0.6)
+color = Color(0.06, 0, 0, 0.7)
 
 [node name="Center" type="CenterContainer" parent="GameOver"]
 layout_mode = 1
@@ -96,10 +353,11 @@ theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="GameOver/Center/Menu"]
 layout_mode = 2
+theme_type_variation = &"TitleLabel"
 theme_override_colors/font_color = Color(0.85, 0.15, 0.15, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 48
+theme_override_font_sizes/font_size = 56
 text = "You Died"
 horizontal_alignment = 1
 
@@ -107,7 +365,16 @@ horizontal_alignment = 1
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 4
-text = "Your run is over. Restart to try again from the beginning."
+text = "Your run is over. Restart to go back to the first wave."
+horizontal_alignment = 1
+
+[node name="Stats" type="Label" parent="GameOver/Center/Menu"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.8, 0.7, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 16
+text = "Time 0:00   Enemies 0   Waves 0"
 horizontal_alignment = 1
 
 [node name="RestartButton" type="Button" parent="GameOver/Center/Menu"]
@@ -115,5 +382,70 @@ layout_mode = 2
 text = "Restart"
 
 [node name="TitleButton" type="Button" parent="GameOver/Center/Menu"]
+layout_mode = 2
+text = "Title Screen"
+
+[node name="Victory" type="Control" parent="."]
+process_mode = 3
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="Victory"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.08, 0.05, 0.0, 0.72)
+
+[node name="Center" type="CenterContainer" parent="Victory"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Menu" type="VBoxContainer" parent="Victory/Center"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Victory/Center/Menu"]
+layout_mode = 2
+theme_type_variation = &"TitleLabel"
+theme_override_colors/font_color = Color(1, 0.85, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0.1, 0.05, 0, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 60
+text = "Dawn Breaks"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="Victory/Center/Menu"]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+text = "You survived every wave and defeated the final boss. You win!"
+horizontal_alignment = 1
+
+[node name="Stats" type="Label" parent="Victory/Center/Menu"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.9, 0.75, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 18
+text = "Time 0:00   Enemies 0   Waves 0"
+horizontal_alignment = 1
+
+[node name="PlayAgainButton" type="Button" parent="Victory/Center/Menu"]
+layout_mode = 2
+text = "Play Again"
+
+[node name="TitleButton" type="Button" parent="Victory/Center/Menu"]
 layout_mode = 2
 text = "Title Screen"

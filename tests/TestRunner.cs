@@ -53,6 +53,17 @@ public partial class TestRunner : Node
 			("controls: rebind, duplicate, reset", Controls),
 			("tutorial: skip half way", TutorialSkip),
 			("errors are written to the log", ErrorLog),
+			("undead map: player, camera limits, walls and props", UndeadMap),
+			("portal: enter with the key, health + element carry over, autosave", PortalToUndead),
+			("waves: defeat objective counts, clears, heals, next wave", WaveDefeat),
+			("waves: survive and hunt objectives", WaveSurviveAndHunt),
+			("waves: mini boss is bigger, hud bar, killing it clears the wave", WaveMiniBoss),
+			("waves: last wave of the final map wins the game", WaveVictory),
+			("waves: first wave waits for the tutorial basics", WaveWaitsForTutorial),
+			("hazards: hurt player and enemies, dashing dodges", Hazards),
+			("health orbs: heal, never above max, wait at full health", HealthOrbs),
+			("losing restarts at wave 1 of the first map", RestartAfterDeath),
+			("continue resumes the saved wave", ContinueResumesWave),
 		};
 
 		/*changing scene right inside _Ready isnt allowed, wait a frame first*/
@@ -61,6 +72,9 @@ public partial class TestRunner : Node
 		SaveManager.Instance.ResetControls();
 		SaveManager.Instance.ResetProgress();
 		SaveManager.Instance.TutorialDone = true;
+		/*random health orbs would change player health in the other tests*/
+		HealthOrb.DropChance = 0f;
+		HealthOrb.EliteDropChance = 0f;
 
 		foreach (var (name, test) in tests)
 		{
@@ -114,11 +128,13 @@ public partial class TestRunner : Node
 	}
 
 	/*fresh grassland with no enemies, the player in an open spot*/
-	private static async Task<Player> Level(Vector2? at = null)
+	private static async Task<Player> Level(Vector2? at = null, string scene = "res://grassland.tscn", bool waves = false)
 	{
-		tree.ChangeSceneToFile("res://grassland.tscn");
+		tree.ChangeSceneToFile(scene);
 		await Wait(0.3);
 		tree.CurrentScene.GetNode<Node>("Objects/EnemySpawner").ProcessMode = ProcessModeEnum.Disabled;
+		if (!waves)
+			tree.CurrentScene.GetNode<Node>("Objects/WaveManager").ProcessMode = ProcessModeEnum.Disabled;
 		foreach (var enemy in tree.GetNodesInGroup(Enemy.GroupName))
 			enemy.QueueFree();
 		var player = tree.CurrentScene.GetNode<Player>("Objects/Player");
@@ -495,6 +511,7 @@ public partial class TestRunner : Node
 		var spawner = tree.CurrentScene.GetNode<EnemySpawner>("Objects/EnemySpawner");
 		spawner.MaxEnemies = 4;
 		spawner.SpawnInterval = 0.05f;
+		spawner.AutoSpawn = true;
 		spawner.ProcessMode = ProcessModeEnum.Inherit;
 		spawner.Set("timer", 0f);
 		await Wait(1f);
@@ -554,4 +571,334 @@ public partial class TestRunner : Node
 		await Wait(0.1);
 		Check("error in the log file", System.IO.File.ReadAllText(ErrorLogger.LogPath).Contains(marker));
 	}
+
+	// ---- maps, portal, waves (sprint 3) ----
+
+	private static async Task UndeadMap()
+	{
+		var player = await Level(new Vector2(272, 1078), "res://undead.tscn");
+		var camera = player.GetNode<Camera2D>("PlayerCamera");
+		Check("camera limits match the undead map", camera.LimitRight == 1648 && camera.LimitBottom == 1456, $"{camera.LimitRight}x{camera.LimitBottom}");
+		Check("only one camera in the map", tree.CurrentScene.FindChildren("*", "Camera2D", true, false).Count == 1);
+		Check("player keeps its spot (not pushed by the walls)", player.GlobalPosition.DistanceTo(new Vector2(272, 1078)) < 2, $"{player.GlobalPosition}");
+
+		/*walk left into the room wall: stops inside the room, not at the map edge*/
+		Press("ui_left", true);
+		await Wait(2.0);
+		Press("ui_left", false);
+		Check("room wall stops the player", player.GlobalPosition.X > 30 && player.GlobalPosition.X < 120, $"{player.GlobalPosition}");
+
+		/*walk up into the shrine room's top wall (left of the corridor going north)*/
+		player.GlobalPosition = new Vector2(130, 1078);
+		Press("ui_up", true);
+		await Wait(1.5);
+		Press("ui_up", false);
+		Check("top wall stops the player", player.GlobalPosition.Y > 960, $"{player.GlobalPosition}");
+
+		/*a grave is solid, bones are not*/
+		var grave = tree.CurrentScene.GetNode<Node2D>("Objects/Grave21");
+		Check("graves have a collision", grave.GetNodeOrNull<StaticBody2D>("Collision") != null);
+		Check("bones have no collision", tree.CurrentScene.GetNode("Objects/Bones01").GetNodeOrNull("Collision") == null);
+		Check("wave manager and spawn points are there", tree.CurrentScene.GetNodeOrNull<WaveManager>("Objects/WaveManager") != null
+			&& tree.CurrentScene.GetNode("Objects/EnemySpawner").GetChildCount() >= 10);
+	}
+
+	private static async Task PortalToUndead()
+	{
+		SaveManager.Instance.DeleteRun();
+		var player = await Level(new Vector2(2735, 1300));
+		var portal = tree.CurrentScene.GetNode<Portal>("Objects/Portal");
+		player.TakeDamage(35);
+		player.SetElement(ElementType.ICE);
+
+		/*too far away: the key does nothing*/
+		await Tap("interact");
+		await Wait(0.2);
+		Check("nothing happens away from the portal", tree.CurrentScene.SceneFilePath == "res://grassland.tscn");
+
+		player.GlobalPosition = new Vector2(2735, 1390);
+		await Wait(0.1);
+		await Tap("interact");
+		await Wait(0.2);
+		Check("player can't move while entering", player.InputLocked);
+		await Wait(2.0);
+		Check("now in the undead map", tree.CurrentScene.SceneFilePath == "res://undead.tscn", tree.CurrentScene.SceneFilePath);
+		var newPlayer = tree.CurrentScene.GetNode<Player>("Objects/Player");
+		Check("health carried over", newPlayer.Health == 65, $"{newPlayer.Health}");
+		Check("element carried over", newPlayer.CurrentElement == ElementType.ICE);
+		Check("player can move again", !newPlayer.InputLocked);
+		Check("arrived at the arrival spot", newPlayer.GlobalPosition.DistanceTo(new Vector2(272, 1078)) < 30, $"{newPlayer.GlobalPosition}");
+		await Wait(0.3);
+		Check("run autosaved in the new map", SaveManager.Instance.HasRun);
+
+		/*a fresh grassland afterwards doesn't get the carried values again*/
+		player = await Level();
+		Check("carry over only used once", player.Health == 100 && player.CurrentElement == ElementType.NONE, $"{player.Health} {player.CurrentElement}");
+		SaveManager.Instance.DeleteRun();
+	}
+
+	private static async Task<(Player, WaveManager)> WaveLevel(string scene = "res://grassland.tscn", Vector2? at = null)
+	{
+		var player = await Level(at ?? new Vector2(1300, 600), scene, waves: true);
+		var waves = tree.CurrentScene.GetNode<WaveManager>("Objects/WaveManager");
+		waves.SpawnInterval = 0.05f;
+		waves.StartDelay = 0f;
+		waves.BreakTime = 1.5f;
+		waves.HazardInterval = 999f;
+		return (player, waves);
+	}
+
+	private static List<Enemy> Enemies() => tree.GetNodesInGroup(Enemy.GroupName).OfType<Enemy>().ToList();
+
+	/*keeps the player out of the fight while a test kills things*/
+	private static void Protect(Player player) => player.Heal(1000);
+
+	private static async Task WaitProtected(Player player, double seconds)
+	{
+		for (double t = 0; t < seconds; t += 0.1)
+		{
+			Protect(player);
+			await Wait(0.1);
+		}
+		Protect(player);
+	}
+
+	private static async Task WaveDefeat()
+	{
+		var (player, waves) = await WaveLevel();
+		waves.NextObjectiveOverride = WaveManager.Objective.Defeat;
+		waves.FirstWaveEnemies = 4;
+		waves.MaxAlive = 3;
+		waves.MaxAliveGrowth = 0;
+		waves.StartWave();
+		await WaitProtected(player, 1.2);
+		Check("wave 1 started", waves.IsActive && waves.CurrentWave == 1);
+		Check("never more alive than MaxAlive", Enemies().Count <= 3, $"{Enemies().Count}");
+		Check("enemies spawn away from the player", Enemies().All(enemy => enemy.GlobalPosition.DistanceTo(player.GlobalPosition) > 120));
+		player.TakeDamage(40);
+		int killed = 0;
+		for (int i = 0; i < 40 && waves.IsActive; i++)
+		{
+			foreach (var enemy in Enemies())
+			{
+				enemy.TakeDamage(10000);
+				killed++;
+			}
+			await Wait(0.3);
+		}
+		Check("cleared after all 4 enemies", !waves.IsActive && waves.IsOnBreak && killed == 4, $"killed {killed}");
+		Check("clearing a wave heals", player.Health == 60 + waves.WaveClearHeal, $"{player.Health}");
+		await WaitProtected(player, 1.8);
+		Check("next wave starts after the break", waves.IsActive && waves.CurrentWave == 2, $"wave {waves.CurrentWave}");
+	}
+
+	private static async Task WaveSurviveAndHunt()
+	{
+		var (player, waves) = await WaveLevel();
+		waves.NextObjectiveOverride = WaveManager.Objective.Survive;
+		waves.SurviveTime = 1.5f;
+		waves.SurviveTimeGrowth = 0f;
+		waves.StartWave();
+		await Wait(0.8);
+		Protect(player);
+		Check("survive: still going half way", waves.IsActive);
+		for (int i = 0; i < 20 && waves.IsActive; i++)
+		{
+			Protect(player);
+			await Wait(0.15);
+		}
+		Check("survive: cleared when the time runs out", !waves.IsActive);
+		await Wait(0.8);
+		Check("survive: leftover enemies are sent away", Enemies().Count == 0, $"{Enemies().Count}");
+
+		(player, waves) = await WaveLevel();
+		waves.NextObjectiveOverride = WaveManager.Objective.Hunt;
+		waves.HuntTargets = 2;
+		waves.StartWave();
+		await WaitProtected(player, 2.2);
+		var elites = Enemies().Where(enemy => enemy.IsElite).ToList();
+		Check("hunt: elites spawn", elites.Count >= 2, $"{elites.Count}");
+		foreach (var enemy in Enemies().Where(enemy => !enemy.IsElite))
+			enemy.TakeDamage(10000);
+		await Wait(0.2);
+		Check("hunt: normal enemies don't count", waves.IsActive);
+		for (int i = 0; i < 20 && waves.IsActive; i++)
+		{
+			Protect(player);
+			foreach (var enemy in Enemies().Where(enemy => enemy.IsElite))
+				enemy.TakeDamage(10000);
+			await Wait(0.2);
+		}
+		Check("hunt: cleared when the elites are gone", !waves.IsActive);
+	}
+
+	private static async Task WaveMiniBoss()
+	{
+		var (player, waves) = await WaveLevel();
+		waves.Set("waveIndex", waves.MiniBossWave - 1);
+		waves.MaxAlive = 0;
+		waves.MaxAliveGrowth = 0;
+		waves.StartWave();
+		Check("mini boss wave is a boss fight", waves.CurrentObjective == WaveManager.Objective.Boss);
+		await WaitProtected(player, 3.6);
+		var boss = waves.Boss;
+		Check("boss spawned", boss != null && IsInstanceValidSafe(boss));
+		if (boss == null)
+			return;
+		Protect(player);
+		Check("mini boss has lots of health", boss.MaxHealth >= 30 * 5, $"{boss.MaxHealth}");
+		Check("mini boss is bigger", boss.GetNode<Node2D>("AnimatedSprite2D").Scale.Y > 1.4f);
+		Check("mini boss has its name", boss.BossName == waves.MiniBossName);
+		var bossBar = player.GetNode<Control>("Hud/BossBar");
+		Check("boss bar on the hud", bossBar.Visible);
+		var before = boss.GlobalPosition;
+		boss.ApplyKnockback(new Vector2(300, 0));
+		await WaitProtected(player, 0.3);
+		Check("bosses barely get knocked back", boss.GlobalPosition.DistanceTo(before) < 40, $"{boss.GlobalPosition.DistanceTo(before)}");
+		boss.TakeDamage(100000);
+		await WaitProtected(player, 0.5);
+		Check("killing the boss clears the wave", !waves.IsActive);
+		Check("boss drops health orbs", tree.GetNodesInGroup(HealthOrb.GroupName).Count >= 2, $"{tree.GetNodesInGroup(HealthOrb.GroupName).Count}");
+		await Wait(1.2);
+		Check("boss bar goes away", !bossBar.Visible);
+	}
+
+	private static async Task WaveVictory()
+	{
+		SaveManager.Instance.DeleteRun();
+		var (player, waves) = await WaveLevel("res://undead.tscn", new Vector2(1024, 720));
+		SaveManager.Instance.SaveRun(player);
+		waves.Set("waveIndex", waves.Waves - 1);
+		waves.MaxAlive = 0;
+		waves.MaxAliveGrowth = 0;
+		waves.StartWave();
+		await WaitProtected(player, 3.6);
+		Check("final boss on the last wave", waves.Boss != null && waves.Boss.BossLevel == 2);
+		waves.Boss?.TakeDamage(1000000);
+		await WaitProtected(player, 0.3);
+		Check("all waves cleared", waves.AllCleared);
+		await Wait(2.8);
+		var hud = player.GetNode<Hud>("Hud");
+		Check("win screen shows", hud.IsVictoryShown);
+		Check("winning clears the saved run", !SaveManager.Instance.HasRun);
+		Check("player can't move on the win screen", player.InputLocked);
+	}
+
+	private static async Task WaveWaitsForTutorial()
+	{
+		SaveManager.Instance.ResetProgress();
+		var (player, waves) = await WaveLevel();
+		waves.StartDelay = 0.1f;
+		await Wait(0.6);
+		Check("waits while the tutorial teaches the controls", !waves.IsActive && Enemies().Count == 0);
+		Tutorial.Current?.Set("step", Tutorial.FirstCombatStep);
+		waves.Set("timer", 0.1f);
+		await Wait(0.5);
+		Check("starts at the 'defeat an enemy' step", waves.IsActive);
+		Check("first wave of the run is a plain fight", waves.CurrentObjective == WaveManager.Objective.Defeat);
+		SaveManager.Instance.TutorialDone = true;
+	}
+
+	private static async Task Hazards()
+	{
+		var player = await Level(new Vector2(1300, 600));
+		var enemy = Spawn(player, new Vector2(40, 0));
+		var ground = global::Level.Current.GroundEffects;
+		var strike = new Hazard { Element = ElementType.LIGHTNING, Radius = 80, WarningTime = 0.2f };
+		ground.AddChild(strike);
+		strike.GlobalPosition = player.GlobalPosition;
+		await Wait(0.5);
+		Check("strike hurts the player", player.Health < 100, $"{player.Health}");
+		Check("strike hurts enemies too", Hp(enemy) < 50, $"{Hp(enemy)}");
+
+		/*dashing through the strike*/
+		await Wait(1.6);
+		int before = player.Health;
+		var second = new Hazard { Element = ElementType.EARTH, Radius = 80, WarningTime = 0.25f };
+		ground.AddChild(second);
+		second.GlobalPosition = player.GlobalPosition;
+		await Wait(0.2);
+		await Tap("dash");
+		await Wait(0.3);
+		Check("dashing dodges a strike", player.Health == before, $"{before} -> {player.Health}");
+
+		await Wait(1.5);
+		player.ApplyStatus(ElementType.NONE);
+		before = player.Health;
+		var patch = new Hazard { Element = ElementType.FIRE, Radius = 60, WarningTime = 0.1f };
+		ground.AddChild(patch);
+		patch.GlobalPosition = player.GlobalPosition;
+		await Wait(1.4);
+		Check("fire patch burns", player.Health < before, $"{before} -> {player.Health}");
+		player.GlobalPosition += new Vector2(300, 0);
+		player.ApplyStatus(ElementType.NONE);
+		await Wait(0.1);
+		before = player.Health;
+		await Wait(1.0);
+		Check("leaving the patch stops it", player.Health == before, $"{before} -> {player.Health}");
+		await Wait(5f);
+		Check("patches go away by themselves", ground.GetChildren().OfType<Hazard>().Count() == 0);
+	}
+
+	private static async Task HealthOrbs()
+	{
+		var player = await Level(new Vector2(1300, 600));
+		var orb = HealthOrb.Drop(player.GetParent(), player.GlobalPosition + new Vector2(5, 0), 15);
+		await Wait(0.3);
+		Check("full health: the orb waits", GodotObject.IsInstanceValid(orb) && player.Health == 100);
+		player.TakeDamage(10);
+		await Wait(0.3);
+		Check("heals, but never above max", player.Health == 100 && !GodotObject.IsInstanceValid(orb), $"{player.Health}");
+		player.TakeDamage(50);
+		var far = HealthOrb.Drop(player.GetParent(), player.GlobalPosition + new Vector2(50, 0), 15);
+		await Wait(0.8);
+		Check("pulled in from close by", player.Health == 65 && !GodotObject.IsInstanceValid(far), $"{player.Health}");
+		var tooFar = HealthOrb.Drop(player.GetParent(), player.GlobalPosition + new Vector2(200, 0), 15);
+		await Wait(0.5);
+		Check("not picked up from far away", GodotObject.IsInstanceValid(tooFar) && player.Health == 65);
+		HealthOrb.DropChance = 1f;
+		var enemy = Spawn(player, new Vector2(150, 0));
+		enemy.TakeDamage(10000);
+		await Wait(0.2);
+		Check("enemies can drop orbs", tree.GetNodesInGroup(HealthOrb.GroupName).Count >= 2);
+		HealthOrb.DropChance = 0f;
+		player.TakeDamage(1000);
+		player.Heal(50);
+		Check("dead players can't be healed", player.Health == 0);
+	}
+
+	private static async Task RestartAfterDeath()
+	{
+		var (player, waves) = await WaveLevel("res://undead.tscn", new Vector2(1024, 720));
+		waves.Set("waveIndex", 3);
+		RunStats.EnemiesDefeated = 12;
+		player.TakeDamage(1000);
+		await Wait(0.2);
+		var gameOver = player.GetNode<Control>("Hud/GameOver");
+		Check("game over shows", gameOver.Visible);
+		Check("game over shows the run stats", gameOver.GetNode<Label>("Center/Menu/Stats").Text.Contains("12"));
+		gameOver.GetNode<Button>("Center/Menu/RestartButton").EmitSignal(BaseButton.SignalName.Pressed);
+		await Wait(1.6);
+		Check("back in the first map", tree.CurrentScene.SceneFilePath == "res://grassland.tscn", tree.CurrentScene.SceneFilePath);
+		var newWaves = tree.CurrentScene.GetNode<WaveManager>("Objects/WaveManager");
+		Check("back at wave 1", newWaves.CurrentWave == 1);
+		Check("run stats reset", RunStats.EnemiesDefeated == 0);
+		Check("full health again", tree.CurrentScene.GetNode<Player>("Objects/Player").Health == 100);
+	}
+
+	private static async Task ContinueResumesWave()
+	{
+		var (player, waves) = await WaveLevel("res://undead.tscn", new Vector2(1024, 720));
+		waves.Set("waveIndex", 2);
+		SaveManager.Instance.SaveRun(player);
+		SaveManager.Instance.ContinueRun();
+		await Wait(0.4);
+		var resumed = tree.CurrentScene.GetNode<WaveManager>("Objects/WaveManager");
+		Check("continue starts at the saved wave", resumed.CurrentWave == 3, $"wave {resumed.CurrentWave}");
+		SaveManager.Instance.DeleteRun();
+		tree.ChangeSceneToFile("res://undead.tscn");
+		await Wait(0.3);
+		Check("a new visit starts at wave 1", tree.CurrentScene.GetNode<WaveManager>("Objects/WaveManager").CurrentWave == 1);
+	}
+
 }

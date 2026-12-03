@@ -10,9 +10,55 @@ public partial class TitleMenu : Control
 
 	public override void _Ready()
 	{
+		MusicManager.Instance?.PlayTrack(MusicManager.GrasslandSong);
 		var continueButton = GetNode<Button>("VBoxContainer/ContinueButton");
 		continueButton.Visible = SaveManager.Instance.HasRun;
 		(continueButton.Visible ? continueButton : GetNode<Button>("VBoxContainer/StartButton")).GrabFocus();
+		AddAtmosphere();
+	}
+
+	/*the background slowly drifts and embers float up (title screen look)*/
+	private void AddAtmosphere()
+	{
+		var background = GetNodeOrNull<Control>("Background");
+		if (background != null)
+		{
+			var pan = background.CreateTween().SetLoops();
+			pan.TweenProperty(background, "position:x", background.Position.X - 70f, 14.0).SetTrans(Tween.TransitionType.Sine);
+			pan.TweenProperty(background, "position:x", background.Position.X + 70f, 14.0).SetTrans(Tween.TransitionType.Sine);
+		}
+
+		var fade = new Gradient();
+		fade.SetColor(0, new Color(1, 1, 1, 0));
+		fade.SetColor(1, new Color(1, 1, 1, 0));
+		fade.AddPoint(0.2f, Colors.White);
+		var embers = new CpuParticles2D
+		{
+			Amount = 50,
+			Lifetime = 7,
+			Preprocess = 7,
+			Texture = Level.SoftCircle(32),
+			EmissionShape = CpuParticles2D.EmissionShapeEnum.Rectangle,
+			EmissionRectExtents = new Vector2(700, 10),
+			Direction = Vector2.Up,
+			Spread = 25f,
+			Gravity = Vector2.Zero,
+			InitialVelocityMin = 25f,
+			InitialVelocityMax = 70f,
+			TangentialAccelMin = -8f,
+			TangentialAccelMax = 8f,
+			ScaleAmountMin = 0.15f,
+			ScaleAmountMax = 0.4f,
+			Color = new Color(1f, 0.7f, 0.4f, 0.8f),
+			ColorRamp = fade
+		};
+		AddChild(embers);
+		MoveChild(embers, 2);
+		embers.Position = new Vector2(GetViewportRect().Size.X / 2, GetViewportRect().Size.Y + 20);
+
+		var title = GetNode<Control>("VBoxContainer/UnderdawnLabel");
+		title.Modulate = new Color(1, 1, 1, 0);
+		title.CreateTween().TweenProperty(title, "modulate:a", 1.0, 1.2);
 	}
 
 	private void ContinueGame()
@@ -24,7 +70,9 @@ public partial class TitleMenu : Control
 	private void StartGame()
 	{
 		SaveManager.Instance.DeleteRun();
-		SceneManager.Instance.ChangeScene(FirstLevel);
+		SaveManager.Instance.ClearCarryOver();
+		RunStats.Reset();
+		SceneManager.Instance.ChangeSceneWithFade(FirstLevel);
 	}
 
 	private void Options()

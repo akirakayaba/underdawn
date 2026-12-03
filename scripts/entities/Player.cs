@@ -73,7 +73,8 @@ public partial class Player : CharacterBody2D, ICombatant
 	[Export] private float slamKnockback = 150f;
 	private bool isSlamming;
 
-	public bool IsInvincible => dashTimer > 0 || height > dodgeHeight;
+	/*also can't be hit while going through a portal / on the win screen (InputLocked)*/
+	public bool IsInvincible => dashTimer > 0 || height > dodgeHeight || InputLocked;
 
 	/*attack damage, and the area in front of the player that the attack hits*/
 	[Export] private int attack1Damage = 10;
@@ -88,6 +89,10 @@ public partial class Player : CharacterBody2D, ICombatant
 	private int health;
 	public bool IsDead => health <= 0;
 	public int Health => health;
+	public int MaxHealth => maxHealth;
+
+	/*true while walking into a portal / during a map transition, no input is read*/
+	public bool InputLocked { get; set; }
 
 	/*element ability the player currently has, the hud listens to ElementChanged*/
 	[Signal] public delegate void ElementChangedEventHandler(ElementType element);
@@ -131,6 +136,12 @@ public partial class Player : CharacterBody2D, ICombatant
 			health = Mathf.Clamp(savedHealth, 1, maxHealth);
 			CurrentElement = savedElement;
 		}
+		/*walking through a portal keeps health and element (Portal.cs)*/
+		else if (SaveManager.Instance != null && SaveManager.Instance.TryTakeCarryOver(out int carriedHealth, out var carriedElement))
+		{
+			health = Mathf.Clamp(carriedHealth, 1, maxHealth);
+			CurrentElement = carriedElement;
+		}
 		elementAura.SetElement(CurrentElement);
 		EmitSignal(SignalName.HealthChanged, health, maxHealth);
 		EmitSignal(SignalName.ElementChanged, (int)CurrentElement);
@@ -154,6 +165,20 @@ public partial class Player : CharacterBody2D, ICombatant
 		}
 		SetElement(element);
 		FloatingText.Show(this, "+" + element.ToString().Capitalize(), ElementVisuals.GetColor(element), 14f);
+		SfxManager.Play("absorb");
+	}
+
+	/*health orbs (HealthOrb.cs), never above max health*/
+	public void Heal(int amount)
+	{
+		if (IsDead || amount <= 0)
+			return;
+		int healed = Mathf.Min(amount, maxHealth - health);
+		health += healed;
+		EmitSignal(SignalName.HealthChanged, health, maxHealth);
+		if (healed > 0)
+			FloatingText.Show(this, "+" + healed, new Color(0.45f, 1f, 0.5f));
+		SfxManager.Play("heal");
 	}
 
 	/*shows and applies the status effect on the player, NONE clears it*/
@@ -170,6 +195,8 @@ public partial class Player : CharacterBody2D, ICombatant
 		EmitSignal(SignalName.HealthChanged, health, maxHealth);
 		FloatingText.Show(this, amount.ToString(), isBonus ? FloatingText.BonusColor : FloatingText.DamageColor);
 		HitEffects.Flash(animatedSprite);
+		HitEffects.Shake(camera, 2.5f, 0.15f);
+		SfxManager.Play("player_hurt");
 
 		/*no death animation yet, so the player stops and turns gray*/
 		if (IsDead)
@@ -182,6 +209,7 @@ public partial class Player : CharacterBody2D, ICombatant
 			animatedSprite.Play("idle_" + lastDirection);
 			animatedSprite.Modulate = new Color(0.4f, 0.4f, 0.4f);
 			Velocity = Vector2.Zero;
+			SfxManager.Play("player_death");
 			EmitSignal(SignalName.Died);
 		}
 	}
@@ -192,6 +220,11 @@ public partial class Player : CharacterBody2D, ICombatant
 	{
 		if (IsDead)
 			return;
+		if (InputLocked)
+		{
+			Velocity = Vector2.Zero;
+			return;
+		}
 
 		/*movement for player (frozen players cant move)*/
 		Vector2 direction = Input.GetVector(
@@ -301,6 +334,7 @@ public partial class Player : CharacterBody2D, ICombatant
 
 	private void StartJump()
 	{
+		SfxManager.Play("jump");
 		heightVelocity = jumpVelocity;
 		height = 0.01f;
 		canAirDash = true;
@@ -355,6 +389,7 @@ public partial class Player : CharacterBody2D, ICombatant
 
 		HitEffects.Shake(camera, 5f, 0.25f);
 		HitEffects.Dust(GetParent(), GlobalPosition + new Vector2(0, 16));
+		SfxManager.Play("slam");
 		if (hitSomething)
 			HitEffects.Hitstop(GetTree(), 0.07f);
 
@@ -376,6 +411,7 @@ public partial class Player : CharacterBody2D, ICombatant
 		if (!Skills.Cast(this, CurrentElement, aim))
 			return;
 		skillCooldownTimer = Skills.GetCooldown(CurrentElement);
+		SfxManager.Play("skill");
 		UpdateLastDirection(aim);
 		isAttacking = true;
 		attackStarted = true;
@@ -391,6 +427,7 @@ public partial class Player : CharacterBody2D, ICombatant
 		dashDirection = direction != Vector2.Zero ? direction.Normalized() : DirectionToVector(lastDirection);
 		dashTimer = dashTime;
 		dashCooldownTimer = dashCooldown;
+		SfxManager.Play("dash");
 		isAttacking = false;
 		UpdateLastDirection(dashDirection);
 		animatedSprite.Play("run_" + lastDirection);
@@ -436,6 +473,7 @@ public partial class Player : CharacterBody2D, ICombatant
 		animatedSprite.Stop();
 		animatedSprite.Play(attackName + "_" + attackDirection, attackSpeed);
 		attackStarted = true;
+		SfxManager.Play("swing");
 		HitEnemiesInFront(attackDirection, damage);
 	}
 

@@ -7,6 +7,9 @@
 //								often and uses its second attack more
 //				elite			bigger and stronger version with a gold glow,
 //								the spawner makes some enemies elite
+//				boss			mini boss (BossLevel 1) or final boss (BossLevel 2),
+//								much bigger, lots of health, always chases the player,
+//								barely gets knocked back (spawned by WaveManager.cs)
 
 using Godot;
 
@@ -18,6 +21,23 @@ public abstract partial class Enemy
 
 	[Export] public bool IsElite { get; set; }
 	public bool IsEnraged { get; private set; }
+
+	/*0 = normal, 1 = mini boss, 2 = final boss. set before adding to the tree*/
+	[Export] public int BossLevel { get; set; }
+	public string BossName { get; set; } = "";
+	public int Health => health;
+	public int MaxHealth => maxHealth;
+
+	/*how far away the enemy notices the player, the wave manager makes wave
+	  enemies hunt the player from further away*/
+	public float DetectRange { get => detectRange; set => detectRange = value; }
+
+	private const float BossKnockbackTaken = 0.25f;
+	private static readonly float[] BossHealthMultiplier = { 1f, 5f, 9f };
+	private static readonly float[] BossDamageMultiplier = { 1f, 1.4f, 1.7f };
+	private static readonly float[] BossScale = { 1f, 1.6f, 2f };
+	private static readonly Color MiniBossColor = new(0.75f, 0.35f, 1f);
+	private static readonly Color FinalBossColor = new(1f, 0.15f, 0.25f);
 
 	private const float EnrageHealth = 0.4f;
 	private const float EliteScale = 1.3f;
@@ -37,6 +57,11 @@ public abstract partial class Enemy
 	/*called before the enemy sets up its health, so the elite stats are used*/
 	private void ApplyElite()
 	{
+		if (BossLevel > 0)
+		{
+			ApplyBoss();
+			return;
+		}
 		if (!IsElite)
 			return;
 		maxHealth = Mathf.RoundToInt(maxHealth * 2.5f);
@@ -58,6 +83,33 @@ public abstract partial class Enemy
 			bar.OffsetBottom -= raise;
 		}
 	}
+
+	private void ApplyBoss()
+	{
+		int level = Mathf.Clamp(BossLevel, 1, 2);
+		IsElite = false;
+		maxHealth = Mathf.RoundToInt(maxHealth * BossHealthMultiplier[level]);
+		attackDamage = Mathf.RoundToInt(attackDamage * BossDamageMultiplier[level]);
+		attack2Damage = Mathf.RoundToInt(attack2Damage * BossDamageMultiplier[level]);
+		attackRange *= 1.4f;
+		detectRange = 5000f;
+		float scale = BossScale[level];
+		shadowWidth = (shadowWidth > 0 ? shadowWidth : 24f) * scale;
+		shadowOffsetY *= scale;
+
+		var spriteNode = GetNodeOrNull<Node2D>("AnimatedSprite2D");
+		if (spriteNode != null)
+			spriteNode.Scale *= scale;
+		/*bosses show their health on the hud instead (Hud.cs)*/
+		var bar = GetNodeOrNull<Control>("HealthProgressBar");
+		if (bar != null)
+			bar.Visible = false;
+		var collision = GetNodeOrNull<Node2D>("CollisionShape2D");
+		if (collision != null)
+			collision.Scale *= Mathf.Sqrt(scale);
+	}
+
+	private Color BossColor => BossLevel >= 2 ? FinalBossColor : MiniBossColor;
 
 	private void CheckEnrage()
 	{

@@ -1,6 +1,17 @@
 [gd_scene format=3 uid="uid://cf44hroebpfw6"]
 
 [ext_resource type="Script" uid="uid://d2hd7qlejcs07" path="res://scripts/ui/TitleMenu.cs" id="1_eveek"]
+[ext_resource type="Texture2D" uid="uid://bped3m35v3wc5" path="res://assets/levels/Grassland/grassland_ground.png" id="2_bg"]
+
+[sub_resource type="Gradient" id="Gradient_dawn"]
+offsets = PackedFloat32Array(0, 0.55, 1)
+colors = PackedColorArray(0.02, 0.03, 0.09, 0.92, 0.12, 0.06, 0.16, 0.55, 0.95, 0.48, 0.22, 0.55)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_dawn"]
+gradient = SubResource("Gradient_dawn")
+width = 16
+height = 256
+fill_to = Vector2(0, 1)
 
 [node name="TitleScreenUi" type="Control" unique_id=952096952]
 layout_mode = 3
@@ -11,6 +22,65 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_eveek")
 
+[node name="Background" type="TextureRect" parent="."]
+modulate = Color(0.55, 0.55, 0.62, 1)
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -80.0
+offset_right = 80.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Dawn" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = SubResource("GradientTexture2D_dawn")
+expand_mode = 1
+
+[node name="Tagline" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 96.0
+offset_bottom = 126.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.95, 0.85, 0.7, 0.9)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 18
+text = "Steal their elements. Survive until dawn."
+horizontal_alignment = 1
+
+[node name="Footer" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -420.0
+offset_top = -34.0
+offset_right = -14.0
+offset_bottom = -10.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.85, 0.8, 0.75, 0.6)
+theme_override_font_sizes/font_size = 14
+text = "WASD move   J / K attack   L skill   I burst   F absorb"
+horizontal_alignment = 2
+
 [node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=172568134]
 layout_mode = 1
 anchors_preset = 8
@@ -18,17 +88,22 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -100.0
-offset_top = -160.0
-offset_right = 100.0
-offset_bottom = 160.0
+offset_left = -190.0
+offset_top = -170.0
+offset_right = 190.0
+offset_bottom = 190.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_constants/separation = 10
 alignment = 1
 
 [node name="UnderdawnLabel" type="Label" parent="VBoxContainer" unique_id=557779473]
 layout_mode = 2
 theme_type_variation = &"TitleLabel"
+theme_override_colors/font_color = Color(1, 0.86, 0.6, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.03, 0.02, 1)
+theme_override_constants/outline_size = 12
+theme_override_font_sizes/font_size = 72
 text = "Underdawn"
 horizontal_alignment = 1
 vertical_alignment = 1

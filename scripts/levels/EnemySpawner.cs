@@ -3,6 +3,8 @@
 //				(move / add markers in the editor to change where they spawn)
 //				keeps spawning every SpawnInterval until MaxEnemies are alive,
 //				never at a marker that is too close to the player
+//				AutoSpawn off = the spawner does nothing by itself, the WaveManager
+//				uses its EnemyScenes and markers instead (both maps work like that)
 
 using System.Linq;
 using Godot;
@@ -10,6 +12,7 @@ using Godot;
 public partial class EnemySpawner : Node2D
 {
 	[Export] public PackedScene[] EnemyScenes = System.Array.Empty<PackedScene>();
+	[Export] public bool AutoSpawn = true;
 	[Export] public int StartEnemies = 3;
 	[Export] public int MaxEnemies = 6;
 	[Export] public float SpawnInterval = 5f;
@@ -26,12 +29,16 @@ public partial class EnemySpawner : Node2D
 	public override void _Ready()
 	{
 		timer = SpawnInterval;
+		if (!AutoSpawn)
+			return;
 		for (int i = 0; i < StartEnemies; i++)
 			Spawn();
 	}
 
 	public override void _PhysicsProcess(double delta)
 	{
+		if (!AutoSpawn)
+			return;
 		timer -= (float)delta;
 		if (timer > 0)
 			return;

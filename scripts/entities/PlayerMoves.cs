@@ -159,6 +159,7 @@ public partial class Player
 		if (hit)
 			HitEffects.Hitstop(GetTree(), 0.1f);
 		FloatingText.Show(this, "Burst!", color, 28f);
+		SfxManager.Play("burst");
 		SetElement(ElementType.NONE);
 	}
 
@@ -170,6 +171,7 @@ public partial class Player
 		bool hit = HitEnemiesAround(center, chargedRadius, chargedDamage, 200f);
 
 		SpawnSlashArc(center - direction * 10f, direction, chargedRadius, 2.4f, Colors.White);
+		SfxManager.Play("charged");
 		HitEffects.Shake(camera, 4f, 0.2f);
 		if (hit)
 			HitEffects.Hitstop(GetTree(), 0.08f);

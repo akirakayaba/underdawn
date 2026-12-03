@@ -66,5 +66,7 @@ public static class Combat
 		if (attackerElement != ElementType.NONE)
 			target.ApplyStatus(attackerElement);
 		target.TakeDamage(damage, isBonus);
+		if (target is Enemy)
+			SfxManager.Play(isBonus ? "hit_strong" : "hit");
 	}
 }

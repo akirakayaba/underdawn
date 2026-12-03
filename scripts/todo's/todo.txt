@@ -1,4 +1,2 @@
-limit the player from moving out of the camera
-add collisions in black pit area so the player cant  move
-also add the enimies models and textures and enemy spawning
-then add enemy hit box and damage
+portal collison should be added
+map II waves has to be limit tested
