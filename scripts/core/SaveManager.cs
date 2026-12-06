@@ -20,7 +20,7 @@ public partial class SaveManager : Node
 	{
 		("Move Up", "ui_up"), ("Move Down", "ui_down"), ("Move Left", "ui_left"), ("Move Right", "ui_right"),
 		("Attack 1", "attack1"), ("Attack 2", "attack2"), ("Skill", "skill"), ("Burst", "burst"),
-		("Absorb Element", "interact"), ("Jump", "jump"), ("Dash", "dash")
+		("Absorb Element", "interact"), ("Jump", "jump"), ("Dash", "dash"), ("Map", "minimap")
 	};
 
 	private readonly ConfigFile config = new();
