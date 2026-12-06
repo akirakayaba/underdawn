@@ -97,6 +97,28 @@ public partial class SaveManager : Node
 		set => SetSetting("fullscreen", value);
 	}
 
+	/*accessibility: camera shake and the short freeze on big hits can be turned off,
+	  colorblind mode writes the element's name on enemies and orbs*/
+	public bool ScreenShake
+	{
+		get => (bool)config.GetValue("settings", "screen_shake", true);
+		set => SetSetting("screen_shake", value);
+	}
+
+	public bool Hitstop
+	{
+		get => (bool)config.GetValue("settings", "hitstop", true);
+		set => SetSetting("hitstop", value);
+	}
+
+	public bool ColorblindMode
+	{
+		get => (bool)config.GetValue("settings", "colorblind", false);
+		set => SetSetting("colorblind", value);
+	}
+
+	public static bool ShowElementNames => Instance != null && Instance.ColorblindMode;
+
 	private void SetSetting(string key, Variant value)
 	{
 		config.SetValue("settings", key, value);

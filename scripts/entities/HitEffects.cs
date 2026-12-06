@@ -19,7 +19,7 @@ public static class HitEffects
 
 	public static void Shake(Camera2D camera, float strength, float time)
 	{
-		if (camera == null)
+		if (camera == null || SaveManager.Instance?.ScreenShake == false)
 			return;
 		var tween = camera.CreateTween();
 		tween.TweenMethod(Callable.From<float>(left =>
@@ -58,6 +58,8 @@ public static class HitEffects
 	/*slows the whole game down for a moment (timer ignores time scale)*/
 	public static void Hitstop(SceneTree tree, float time)
 	{
+		if (SaveManager.Instance?.Hitstop == false)
+			return;
 		Engine.TimeScale = 0.05;
 		tree.CreateTimer(time, true, false, true).Timeout += () => Engine.TimeScale = 1;
 	}

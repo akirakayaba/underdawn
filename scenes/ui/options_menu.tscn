@@ -88,13 +88,25 @@ value = 80.0
 layout_mode = 2
 text = "Fullscreen"
 
+[node name="ShakeCheck" type="CheckButton" parent="Center/Panel/Margin/Box"]
+layout_mode = 2
+text = "Screen Shake"
+
+[node name="HitstopCheck" type="CheckButton" parent="Center/Panel/Margin/Box"]
+layout_mode = 2
+text = "Hitstop (short freeze on big hits)"
+
+[node name="ColorblindCheck" type="CheckButton" parent="Center/Panel/Margin/Box"]
+layout_mode = 2
+text = "Colorblind Mode (element names on enemies and orbs)"
+
 [node name="ControlsTitle" type="Label" parent="Center/Panel/Margin/Box" unique_id=69468824]
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "Controls (click a key to change it)"
 
 [node name="Scroll" type="ScrollContainer" parent="Center/Panel/Margin/Box" unique_id=628280687]
-custom_minimum_size = Vector2(0, 220)
+custom_minimum_size = Vector2(0, 140)
 layout_mode = 2
 horizontal_scroll_mode = 0
 

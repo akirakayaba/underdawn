@@ -18,6 +18,7 @@ public partial class ElementOrb : Node2D
 
 	private float timeLeft = Lifetime;
 	private Label prompt;
+	private Label elementTag;
 
 	/*one key press absorbs one orb, even if another orb becomes the closest in the same frame*/
 	private static ulong lastAbsorbFrame = ulong.MaxValue;
@@ -56,6 +57,11 @@ public partial class ElementOrb : Node2D
 		tween.TweenProperty(visual, "scale", Vector2.One * 1.25f, 0.4);
 		tween.TweenProperty(visual, "scale", Vector2.One, 0.4);
 
+		elementTag = ElementVisuals.MakeTag(new Vector2(-15, -20));
+		elementTag.Text = ElementVisuals.ShortName(Element);
+		elementTag.Modulate = color;
+		AddChild(elementTag);
+
 		prompt = new Label
 		{
 			Visible = false,
@@ -79,6 +85,7 @@ public partial class ElementOrb : Node2D
 			return;
 		}
 		Modulate = new Color(1, 1, 1, Mathf.Min(timeLeft, 1f));
+		elementTag.Visible = SaveManager.ShowElementNames;
 
 		var player = GetTree().GetFirstNodeInGroup(Player.GroupName) as Player;
 		bool canAbsorb = player != null && !player.IsDead && IsClosestOrbInRange(player);

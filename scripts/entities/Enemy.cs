@@ -98,6 +98,9 @@ public abstract partial class Enemy : CharacterBody2D, ICombatant
 	  status.GetVelocity / status.CanAttack so status effects work on them*/
 	public override void _PhysicsProcess(double delta)
 	{
+		/*colorblind mode can be turned on from the pause menu at any time*/
+		if (elementTag != null)
+			elementTag.Visible = SaveManager.ShowElementNames && elementType != ElementType.NONE && !IsDead;
 		if (IsDead)
 			return;
 
@@ -283,9 +286,21 @@ public abstract partial class Enemy : CharacterBody2D, ICombatant
 	}
 
 	/*the health bar fill and element icon are the color of the enemy's element*/
+	private Label elementTag;
+
 	private void ShowElement()
 	{
 		var color = ElementVisuals.GetColor(elementType);
+		if (elementTag == null && healthBar != null)
+		{
+			elementTag = ElementVisuals.MakeTag(new Vector2(healthBar.OffsetLeft - 32, healthBar.OffsetTop - 5));
+			AddChild(elementTag);
+		}
+		if (elementTag != null)
+		{
+			elementTag.Text = ElementVisuals.ShortName(elementType);
+			elementTag.Modulate = color;
+		}
 		var elementIcon = GetNodeOrNull<CanvasItem>("ElementIconSprite");
 		if (elementIcon != null)
 			elementIcon.Modulate = color;

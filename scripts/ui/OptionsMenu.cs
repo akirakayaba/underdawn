@@ -43,6 +43,15 @@ public partial class OptionsMenu : CanvasLayer
 		var fullscreen = GetNode<CheckButton>(Box + "FullscreenCheck");
 		fullscreen.ButtonPressed = save.Fullscreen;
 		fullscreen.Toggled += on => save.Fullscreen = on;
+		var shake = GetNode<CheckButton>(Box + "ShakeCheck");
+		shake.ButtonPressed = save.ScreenShake;
+		shake.Toggled += on => save.ScreenShake = on;
+		var hitstop = GetNode<CheckButton>(Box + "HitstopCheck");
+		hitstop.ButtonPressed = save.Hitstop;
+		hitstop.Toggled += on => save.Hitstop = on;
+		var colorblind = GetNode<CheckButton>(Box + "ColorblindCheck");
+		colorblind.ButtonPressed = save.ColorblindMode;
+		colorblind.Toggled += on => save.ColorblindMode = on;
 
 		controlsGrid = GetNode<GridContainer>(Box + "Scroll/ControlsGrid");
 		BuildControls();
