@@ -30,7 +30,7 @@ public partial class TestRunner : Node
 			("player attack hits and knocks back", PlayerAttack),
 			("element bonus damage and status", ElementBonusDamage),
 			("immune to own element status", OwnElementImmunity),
-			("several statuses at once, frozen + burning", StackedStatuses),
+			("several statuses at once, frozen + poisoned", StackedStatuses),
 			("status does nothing on a dead enemy", StatusOnDeadEnemy),
 			("paralyzed: no attack, skill or burst", ParalyzedCantAttack),
 			("frozen: no move, dash or jump, even with speed boost", FrozenCantMove),
@@ -64,6 +64,9 @@ public partial class TestRunner : Node
 			("health orbs: heal, never above max, wait at full health", HealthOrbs),
 			("losing restarts at wave 1 of the first map", RestartAfterDeath),
 			("continue resumes the saved wave", ContinueResumesWave),
+			("element reactions: electrocute chains, quagmire stuns", Reactions),
+			("upgrade choice after a wave pauses until picked", PerkChoiceAfterWave),
+			("gamepad buttons work and survive key rebinding", Gamepad),
 		};
 
 		/*changing scene right inside _Ready isnt allowed, wait a frame first*/
@@ -75,6 +78,8 @@ public partial class TestRunner : Node
 		/*random health orbs would change player health in the other tests*/
 		HealthOrb.DropChance = 0f;
 		HealthOrb.EliteDropChance = 0f;
+		/*the upgrade choice would pause the wave tests, it has its own test*/
+		PerkChoice.Enabled = false;
 
 		foreach (var (name, test) in tests)
 		{
@@ -211,14 +216,16 @@ public partial class TestRunner : Node
 	{
 		var player = await Level();
 		var start = player.GlobalPosition;
+		/*ice + poison don't react (fire + ice would be a Steam Blast)*/
 		player.ApplyStatus(ElementType.ICE);
-		player.ApplyStatus(ElementType.FIRE);
+		player.ApplyStatus(ElementType.POISON);
 		/*freeze lasts 1s (StatusEffectHandler.cs)*/
 		Press("ui_right", true);
 		await Wait(0.8);
 		Press("ui_right", false);
-		Check("frozen while burning", player.GlobalPosition.DistanceTo(start) < 1f);
-		Check("still burning while frozen", player.Health < 100, $"hp {player.Health}");
+		Check("frozen while poisoned", player.GlobalPosition.DistanceTo(start) < 1f);
+		await Wait(0.5);
+		Check("still poisoned while frozen", player.Health < 100, $"hp {player.Health}");
 	}
 
 	private static async Task StatusOnDeadEnemy()
@@ -901,4 +908,61 @@ public partial class TestRunner : Node
 		Check("a new visit starts at wave 1", tree.CurrentScene.GetNode<WaveManager>("Objects/WaveManager").CurrentWave == 1);
 	}
 
+	// ---- reactions, upgrades, gamepad ----
+
+	private static async Task Reactions()
+	{
+		var player = await Level();
+		var wet = Spawn(player, new Vector2(120, 0));
+		var near = Spawn(player, new Vector2(160, 10));
+		await Wait(0.1);
+		wet.ApplyStatus(ElementType.WATER);
+		wet.ApplyStatus(ElementType.LIGHTNING);
+		await Wait(0.1);
+		Check("electrocute: 20 on the target, 10 on the one next to it", Hp(wet) == 30 && Hp(near) == 40, $"{Hp(wet)} / {Hp(near)}");
+		var muddy = Spawn(player, new Vector2(-150, 0), passive: false);
+		await Wait(0.1);
+		muddy.ApplyStatus(ElementType.EARTH);
+		muddy.ApplyStatus(ElementType.WATER);
+		var at = muddy.GlobalPosition;
+		await Wait(1f);
+		Check("quagmire: stuck in place", muddy.GlobalPosition.DistanceTo(at) < 2f, $"moved {muddy.GlobalPosition.DistanceTo(at):0}");
+	}
+
+	private static async Task PerkChoiceAfterWave()
+	{
+		var player = await Level();
+		PerkChoice.Enabled = true;
+		RunStats.Reset();
+		WaveManager.Instance.EmitSignal(WaveManager.SignalName.WaveCleared, 1, 4);
+		await Wait(0.2);
+		var choice = tree.Root.GetChildren().OfType<PerkChoice>().FirstOrDefault();
+		Check("choice open and game paused", choice != null && tree.Paused);
+		choice?.FindChildren("*", "Button", true, false).OfType<Button>().First().EmitSignal(BaseButton.SignalName.Pressed);
+		await Wait(0.1);
+		Check("picked: closed, unpaused, perk kept", !PerkChoice.IsOpen && !tree.Paused && Perks.SaveText() != "");
+		WaveManager.Instance.EmitSignal(WaveManager.SignalName.WaveCleared, 4, 4);
+		await Wait(0.2);
+		Check("no choice after the last wave", !PerkChoice.IsOpen);
+		PerkChoice.Enabled = false;
+		RunStats.Reset();
+	}
+
+	private static async Task Gamepad()
+	{
+		var player = await Level();
+		Input.ParseInputEvent(new InputEventJoypadButton { ButtonIndex = JoyButton.A, Pressed = true });
+		await Wait(0.03);
+		Input.ParseInputEvent(new InputEventJoypadButton { ButtonIndex = JoyButton.A, Pressed = false });
+		await Wait(0.05);
+		Check("A jumps", player.IsInAir);
+		Input.ParseInputEvent(new InputEventJoypadButton { ButtonIndex = JoyButton.B, Pressed = true });
+		await Wait(0.03);
+		Input.ParseInputEvent(new InputEventJoypadButton { ButtonIndex = JoyButton.B, Pressed = false });
+		await Wait(0.05);
+		Check("B dashes without pausing", !tree.Paused);
+		SaveManager.Instance.Rebind("jump", new InputEventKey { PhysicalKeycode = Key.U });
+		Check("rebinding keeps the button", InputMap.ActionGetEvents("jump").OfType<InputEventJoypadButton>().Any() && SaveManager.KeyName("jump") == "U");
+		SaveManager.Instance.ResetControls();
+	}
 }

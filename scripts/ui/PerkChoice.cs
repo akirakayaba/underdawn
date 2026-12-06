@@ -9,11 +9,14 @@ public partial class PerkChoice : CanvasLayer
 {
 	public static bool IsOpen { get; private set; }
 
+	/*the automated tests turn this off so waves don't stop for a choice*/
+	public static bool Enabled = true;
+
 	private Player player;
 
 	public static void Open(Player player)
 	{
-		if (IsOpen || player == null || player.IsDead)
+		if (!Enabled || IsOpen || player == null || player.IsDead)
 			return;
 		player.GetTree().Root.AddChild(new PerkChoice { player = player, Layer = 9, ProcessMode = ProcessModeEnum.Always });
 	}
