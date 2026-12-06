@@ -217,6 +217,7 @@ public partial class SaveManager : Node
 		config.SetValue("run", "kills", RunStats.EnemiesDefeated);
 		config.SetValue("run", "perks", Perks.SaveText());
 		config.SetValue("run", "seed", RunStats.Seed.ToString());
+		config.SetValue("run", "difficulty", (int)Difficulty.Current);
 		Save();
 	}
 
@@ -240,6 +241,7 @@ public partial class SaveManager : Node
 		RunStats.Time = (float)config.GetValue("run", "time", 0f);
 		RunStats.EnemiesDefeated = (int)config.GetValue("run", "kills", 0);
 		Perks.Load((string)config.GetValue("run", "perks", ""));
+		Difficulty.Load((int)config.GetValue("run", "difficulty", (int)Difficulty.Mode.Normal));
 		RunStats.Seed = ulong.TryParse((string)config.GetValue("run", "seed", "0"), out var seed) ? seed : 0;
 		SceneManager.Instance.ChangeScene((string)config.GetValue("run", "scene"));
 	}

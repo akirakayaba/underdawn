@@ -68,6 +68,7 @@ public partial class TestRunner : Node
 			("upgrade choice after a wave pauses until picked", PerkChoiceAfterWave),
 			("gamepad buttons work and survive key rebinding", Gamepad),
 			("map variation: same seed same map, nothing on the pit or platform", MapVariation),
+			("difficulty: enemy health, damage taken, picker and save", DifficultyModes),
 		};
 
 		/*changing scene right inside _Ready isnt allowed, wait a frame first*/
@@ -999,5 +1000,44 @@ public partial class TestRunner : Node
 		Check("other seed, other map", LayoutText() != first);
 		Check("nothing standing in the pit or on the platform", bad == 0, $"{bad} obstacles");
 		LevelVariation.Enabled = false;
+	}
+
+	private static async Task DifficultyModes()
+	{
+		var expected = new[] { (Difficulty.Mode.Easy, 35, 95), (Difficulty.Mode.Normal, 50, 90), (Difficulty.Mode.Hard, 75, 85) };
+		foreach (var (mode, enemyHp, playerHp) in expected)
+		{
+			Difficulty.Current = mode;
+			var player = await Level();
+			var knight = Spawn(player, new Vector2(80, 0));
+			await Wait(0.1);
+			player.TakeDamage(10);
+			Check($"{mode}: knight hp {enemyHp}, player takes {100 - playerHp}", Hp(knight) == enemyHp && player.Health == playerHp, $"knight {Hp(knight)} player {player.Health}");
+		}
+
+		/*saved with the run, continue brings it back*/
+		Difficulty.Current = Difficulty.Mode.Hard;
+		SaveManager.Instance.SaveRun(tree.CurrentScene.GetNode<Player>("Objects/Player"));
+		Difficulty.Current = Difficulty.Mode.Easy;
+		SaveManager.Instance.ContinueRun();
+		await Wait(0.5);
+		Check("continue keeps hard", Difficulty.Current == Difficulty.Mode.Hard, Difficulty.Current.ToString());
+		Difficulty.Load(99);
+		Check("bad save value = normal", Difficulty.Current == Difficulty.Mode.Normal);
+
+		/*title screen: new game shows the picker, hard starts a hard run*/
+		tree.ChangeSceneToFile("res://scenes/ui/title_screen_ui.tscn");
+		await Wait(0.3);
+		var title = tree.CurrentScene;
+		title.Call("StartGame");
+		await Wait(0.1);
+		var picker = title.FindChild("DifficultyPicker", true, false);
+		var buttons = picker?.GetChildren().OfType<Button>().ToList() ?? new List<Button>();
+		Check("picker: easy normal hard back", string.Join(",", buttons.Select(button => button.Text)) == "Easy,Normal,Hard,Back");
+		buttons.FirstOrDefault(button => button.Text == "Hard")?.EmitSignal(BaseButton.SignalName.Pressed);
+		await Wait(1.5);
+		Check("hard run started on the grassland", Difficulty.Current == Difficulty.Mode.Hard && tree.CurrentScene.SceneFilePath == "res://grassland.tscn", tree.CurrentScene.SceneFilePath);
+		Difficulty.Current = Difficulty.Mode.Normal;
+		SaveManager.Instance.DeleteRun();
 	}
 }

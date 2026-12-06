@@ -203,7 +203,7 @@ public partial class Player : CharacterBody2D, ICombatant
 	{
 		if (IsDead)
 			return;
-		amount = Mathf.Max(1, Mathf.RoundToInt(amount * Perks.DamageTaken));
+		amount = Difficulty.Scale(amount, Perks.DamageTaken * Difficulty.Settings.DamageTaken);
 		health = Mathf.Max(health - amount, 0);
 		EmitSignal(SignalName.HealthChanged, health, maxHealth);
 		FloatingText.Show(this, amount.ToString(), isBonus ? FloatingText.BonusColor : FloatingText.DamageColor);

@@ -67,6 +67,9 @@ public abstract partial class Enemy : CharacterBody2D, ICombatant
 		CollisionLayer = Player.EnemyLayer;
 		CollisionMask = Player.WorldLayer | Player.EnemyLayer;
 		ApplyElite();
+		/*easy / normal / hard picked on the title screen (Difficulty.cs)*/
+		maxHealth = Difficulty.Scale(maxHealth, Difficulty.Settings.EnemyHealth);
+		speed *= Difficulty.Settings.EnemySpeed;
 		health = maxHealth;
 		healthBar = GetNodeOrNull<ProgressBar>("HealthProgressBar");
 		UpdateHealthBar();

@@ -2,6 +2,7 @@
 //Description:	Functionality for title menu buttons
 //				(continue only shows up when there is a saved playthrough)
 
+using System.Linq;
 using Godot;
 
 public partial class TitleMenu : Control
@@ -66,9 +67,45 @@ public partial class TitleMenu : Control
 		SaveManager.Instance.ContinueRun();
 	}
 
-	/*a new game throws away the saved playthrough*/
+	/*new game first asks for the difficulty (Difficulty.cs): the menu buttons
+	  are swapped for one button per difficulty and a back button*/
 	private void StartGame()
 	{
+		var menu = GetNode<VBoxContainer>("VBoxContainer");
+		var mainButtons = menu.GetChildren().OfType<Button>().Where(button => button.Visible).ToList();
+		mainButtons.ForEach(button => button.Hide());
+
+		var picker = new VBoxContainer { Name = "DifficultyPicker", SizeFlagsVertical = SizeFlags.ExpandFill };
+		picker.AddThemeConstantOverride("separation", 10);
+		menu.AddChild(picker);
+		var description = new Label { HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+
+		foreach (var setting in Difficulty.All)
+		{
+			var button = new Button { Text = setting.Name, SizeFlagsVertical = SizeFlags.ExpandFill, TextureFilter = TextureFilterEnum.Nearest };
+			button.FocusEntered += () => description.Text = setting.Description;
+			button.MouseEntered += () => description.Text = setting.Description;
+			button.Pressed += () => BeginRun(setting.Mode);
+			picker.AddChild(button);
+			if (setting.Mode == Difficulty.Current)
+				button.CallDeferred(Control.MethodName.GrabFocus);
+		}
+		picker.AddChild(description);
+
+		var back = new Button { Text = "Back", SizeFlagsVertical = SizeFlags.ExpandFill, TextureFilter = TextureFilterEnum.Nearest };
+		back.Pressed += () =>
+		{
+			picker.QueueFree();
+			mainButtons.ForEach(button => button.Show());
+			GetNode<Button>("VBoxContainer/StartButton").GrabFocus();
+		};
+		picker.AddChild(back);
+	}
+
+	/*a new game throws away the saved playthrough*/
+	private void BeginRun(Difficulty.Mode mode)
+	{
+		Difficulty.Current = mode;
 		SaveManager.Instance.DeleteRun();
 		SaveManager.Instance.ClearCarryOver();
 		RunStats.Reset();

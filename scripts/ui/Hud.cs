@@ -246,7 +246,7 @@ public partial class Hud : CanvasLayer
 	}
 
 	private static string StatsText() =>
-		$"Time {RunStats.TimeText}     Enemies defeated {RunStats.EnemiesDefeated}     Waves cleared {RunStats.WavesCleared}";
+		$"Time {RunStats.TimeText}     Enemies defeated {RunStats.EnemiesDefeated}     Waves cleared {RunStats.WavesCleared}     {Difficulty.Settings.Name}";
 
 	/*losing (or playing again) starts the whole run over: first map, first wave*/
 	/*after every wave but the last one the player picks an upgrade (PerkChoice.cs)*/

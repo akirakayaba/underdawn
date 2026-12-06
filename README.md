@@ -10,6 +10,10 @@ Gamepad: move left stick / d-pad, attack X / Y, jump A, dash B, skill RB, burst 
 absorb element / enter portal RT, map Back, pause Start
 
 ## How a run goes
+New Game asks for a difficulty: **Easy** (enemies 70% health, you take half damage),
+**Normal**, or **Hard** (enemies 150% health and 15% faster, you take 150% damage).
+It stays the same when you die and retry, and is saved with the run.
+
 1. **The Grassland** (map 1, `grassland.tscn`): 4 waves. Wave 1 is a plain fight, wave 2 has a
    random objective (defeat / survive / hunt the elites) and hazards, wave 3 is a mini boss,
    wave 4 the boss. Step onto the portal's steps and press **F** to go to map 2
@@ -32,7 +36,7 @@ Automated tests for the game mechanics are in `tests/`. Run them from the projec
 
 Every check prints PASS / FAIL and the exit code is the number of failed checks.
 The tests use their own save file, so they never touch your save.
-(37 tests / 139 checks, covering combat, elements, waves, bosses, hazards, the portal and both maps.)
+(42 tests, covering combat, elements, waves, bosses, hazards, the portal and both maps.)
 
 `tests/screenshot.tscn` is a small dev tool that opens a level, sets up a situation and saves a
 screenshot (see the comment at the top of `tests/ScreenshotTool.cs`).
