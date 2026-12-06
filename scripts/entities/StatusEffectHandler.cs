@@ -49,7 +49,20 @@ public partial class StatusEffectHandler : Node
 	private Vector2 knockbackVelocity;
 
 	public bool Has(ElementType element) => timeLeft.ContainsKey(element);
-	public bool CanMove => !Has(ElementType.ICE);
+	public IEnumerable<ElementType> Active => timeLeft.Keys;
+
+	/*can't move for a while without a status of its own (Quagmire reaction)*/
+	private float stunTimer;
+	public void Stun(float seconds) => stunTimer = Mathf.Max(stunTimer, seconds);
+
+	public void Remove(ElementType element)
+	{
+		timeLeft.Remove(element);
+		tickTimers.Remove(element);
+		if (element == shownStatus)
+			ShowTint(timeLeft.Keys.LastOrDefault());
+	}
+	public bool CanMove => !Has(ElementType.ICE) && stunTimer <= 0;
 	public bool CanAttack => !Has(ElementType.LIGHTNING);
 	public float AttackDelay => Has(ElementType.EARTH) ? TremorAttackDelay : 0f;
 
@@ -64,6 +77,9 @@ public partial class StatusEffectHandler : Node
 			return;
 		}
 		if (element == Target.Element || Target.IsDead)
+			return;
+		/*two elements that react use each other up (ElementReactions.cs)*/
+		if (!Has(element) && ElementReactions.TryReact(this, element))
 			return;
 
 		/*only show the name when the status is new, not every time it gets refreshed*/
@@ -95,6 +111,7 @@ public partial class StatusEffectHandler : Node
 	{
 		float time = (float)delta;
 		knockbackVelocity = knockbackVelocity.MoveToward(Vector2.Zero, KnockbackFriction * time);
+		stunTimer -= time;
 
 		foreach (var element in timeLeft.Keys.ToList())
 		{
