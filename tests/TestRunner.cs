@@ -67,6 +67,7 @@ public partial class TestRunner : Node
 			("element reactions: electrocute chains, quagmire stuns", Reactions),
 			("upgrade choice after a wave pauses until picked", PerkChoiceAfterWave),
 			("gamepad buttons work and survive key rebinding", Gamepad),
+			("map variation: same seed same map, nothing on the pit or platform", MapVariation),
 		};
 
 		/*changing scene right inside _Ready isnt allowed, wait a frame first*/
@@ -80,6 +81,8 @@ public partial class TestRunner : Node
 		HealthOrb.EliteDropChance = 0f;
 		/*the upgrade choice would pause the wave tests, it has its own test*/
 		PerkChoice.Enabled = false;
+		/*the tests use fixed spots on the maps, so no random weather / layout*/
+		LevelVariation.Enabled = false;
 
 		foreach (var (name, test) in tests)
 		{
@@ -964,5 +967,37 @@ public partial class TestRunner : Node
 		SaveManager.Instance.Rebind("jump", new InputEventKey { PhysicalKeycode = Key.U });
 		Check("rebinding keeps the button", InputMap.ActionGetEvents("jump").OfType<InputEventJoypadButton>().Any() && SaveManager.KeyName("jump") == "U");
 		SaveManager.Instance.ResetControls();
+	}
+	private static string LayoutText() => string.Join(";", tree.CurrentScene.GetNode("Objects").FindChildren("*", "Sprite2D", true, false)
+		.OfType<Sprite2D>().Where(sprite => !sprite.IsQueuedForDeletion()).Select(sprite => $"{sprite.GlobalPosition.X:0},{sprite.GlobalPosition.Y:0}"));
+
+	private static async Task MapVariation()
+	{
+		LevelVariation.Enabled = true;
+		RunStats.Seed = 12345;
+		await Level();
+		string first = LayoutText();
+		var level = (Level)tree.CurrentScene;
+		var platform = level.GetNode<Sprite2D>("Platform");
+		var platformRect = platform.GetGlobalTransform() * platform.GetRect();
+		var pit = level.GetNode<MaskCollision>("PitCollision");
+		var mask = pit.Mask.GetImage();
+		int bad = level.GetNode("Objects").FindChildren("*", "Sprite2D", true, false).OfType<Sprite2D>()
+			.Where(sprite => !sprite.IsQueuedForDeletion() && (sprite.GetGlobalTransform() * sprite.GetRect()).Size.Y >= 28)
+			.Select(sprite => { var r = sprite.GetGlobalTransform() * sprite.GetRect(); return new Vector2(r.GetCenter().X, r.End.Y); })
+			.Count(feet =>
+			{
+				var pixel = (pit.ToLocal(feet) / pit.MaskScale).Floor();
+				bool inPit = pixel.X >= 0 && pixel.Y >= 0 && pixel.X < mask.GetWidth() && pixel.Y < mask.GetHeight() && mask.GetPixel((int)pixel.X, (int)pixel.Y).A > 0.5f;
+				return inPit || platformRect.HasPoint(feet);
+			});
+		RunStats.Seed = 12345;
+		await Level();
+		Check("same seed, same map", LayoutText() == first);
+		RunStats.Seed = 999;
+		await Level();
+		Check("other seed, other map", LayoutText() != first);
+		Check("nothing standing in the pit or on the platform", bad == 0, $"{bad} obstacles");
+		LevelVariation.Enabled = false;
 	}
 }

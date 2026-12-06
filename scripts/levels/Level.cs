@@ -47,6 +47,8 @@ public partial class Level : Node2D
 		AddChild(GroundEffects);
 		if (objects != null)
 			MoveChild(GroundEffects, objects.GetIndex());
+		/*weather + a shuffled layout so every run looks different (LevelVariation.cs)*/
+		LevelVariation.Apply(this);
 		player = GetTree().GetFirstNodeInGroup(Player.GroupName) as Player;
 		if (player != null)
 			SetupPlayer();
@@ -169,7 +171,7 @@ void fragment() {
 		}
 	}
 
-	private static CpuParticles2D MakeParticles(Texture2D texture, int amount, double lifetime, Vector2 area, Vector2 drift,
+	public static CpuParticles2D MakeParticles(Texture2D texture, int amount, double lifetime, Vector2 area, Vector2 drift,
 		Color color, float minScale, float maxScale, float wobble)
 	{
 		var fade = new Gradient();
