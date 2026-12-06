@@ -184,6 +184,7 @@ public partial class SaveManager : Node
 		config.SetValue("run", "wave", WaveManager.Instance != null && IsInstanceValid(WaveManager.Instance) ? WaveManager.Instance.SaveableWave : 0);
 		config.SetValue("run", "time", RunStats.Time);
 		config.SetValue("run", "kills", RunStats.EnemiesDefeated);
+		config.SetValue("run", "perks", Perks.SaveText());
 		Save();
 	}
 
@@ -206,6 +207,7 @@ public partial class SaveManager : Node
 		pendingWave = (int)config.GetValue("run", "wave", 0);
 		RunStats.Time = (float)config.GetValue("run", "time", 0f);
 		RunStats.EnemiesDefeated = (int)config.GetValue("run", "kills", 0);
+		Perks.Load((string)config.GetValue("run", "perks", ""));
 		SceneManager.Instance.ChangeScene((string)config.GetValue("run", "scene"));
 	}
 

@@ -51,6 +51,8 @@ public partial class Hud : CanvasLayer
 
 	public override void _Ready()
 	{
+		/*the wave manager is set up after the hud, so connect a frame later*/
+		Callable.From(ConnectWaves).CallDeferred();
 		healthBar = GetNode<ProgressBar>("StatusPanel/VBox/Bars/PlayerHealthBar");
 		damageTrail = GetNode<ProgressBar>("StatusPanel/VBox/Bars/DamageTrail");
 		healthValue = GetNode<Label>("StatusPanel/VBox/Header/HealthValue");
@@ -108,7 +110,7 @@ public partial class Hud : CanvasLayer
 	public override void _Process(double delta)
 	{
 		dashSlot.SetCooldown(player.DashCooldownLeft, player.DashCooldown);
-		elementSkillSlot.SetCooldown(player.SkillCooldownLeft, Skills.GetCooldown(player.CurrentElement));
+		elementSkillSlot.SetCooldown(player.SkillCooldownLeft, player.SkillCooldown);
 		/*the burst has no cooldown (it uses up the element), this just keeps its key label up to date*/
 		burstSlot.SetCooldown(0, 0);
 
@@ -247,6 +249,19 @@ public partial class Hud : CanvasLayer
 		$"Time {RunStats.TimeText}     Enemies defeated {RunStats.EnemiesDefeated}     Waves cleared {RunStats.WavesCleared}";
 
 	/*losing (or playing again) starts the whole run over: first map, first wave*/
+	/*after every wave but the last one the player picks an upgrade (PerkChoice.cs)*/
+	private void ConnectWaves()
+	{
+		var waves = WaveManager.Instance;
+		if (waves == null || !IsInstanceValid(waves) || !waves.IsInsideTree())
+			return;
+		waves.WaveCleared += (wave, total) =>
+		{
+			if (wave < total)
+				PerkChoice.Open(GetParent<Player>());
+		};
+	}
+
 	private void Restart()
 	{
 		if (PauseManager.Instance.isPaused)

@@ -14,6 +14,7 @@ public static class RunStats
 		Time = 0f;
 		EnemiesDefeated = 0;
 		WavesCleared = 0;
+		Perks.Reset();
 	}
 
 	public static string TimeText

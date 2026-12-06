@@ -61,6 +61,9 @@ public static class Combat
 
 		bool isBonus = IsStrongAgainst(attackerElement, target.Element);
 		int damage = isBonus ? Mathf.RoundToInt(baseDamage * BonusMultiplier) : baseDamage;
+		/*everything that hits an enemy comes from the player, so the damage perk goes here (Perks.cs)*/
+		if (target is Enemy)
+			damage = Mathf.RoundToInt(damage * Perks.DamageDealt);
 
 		target.ApplyKnockback((target.GlobalPosition - attackerPosition).Normalized() * KnockbackForce);
 		if (attackerElement != ElementType.NONE)

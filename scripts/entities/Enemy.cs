@@ -206,6 +206,9 @@ public abstract partial class Enemy : CharacterBody2D, ICombatant
 		/*sometimes a health orb too (bosses always drop a few, HealthOrb.cs)*/
 		HealthOrb.DropFor(this);
 		RunStats.EnemiesDefeated++;
+		/*Vampire perk (Perks.cs)*/
+		if (Perks.KillHeal > 0 && GetTree().GetFirstNodeInGroup(Player.GroupName) is Player killer)
+			killer.Heal(Perks.KillHeal);
 		SfxManager.Play(BossLevel > 0 ? "boss_death" : "enemy_death");
 		EmitSignal(SignalName.Defeated, this);
 

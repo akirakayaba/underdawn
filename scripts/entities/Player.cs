@@ -41,7 +41,7 @@ public partial class Player : CharacterBody2D, ICombatant
 	private float dashTimer;
 	private float dashCooldownTimer;
 	private float afterimageTimer;
-	public float DashCooldown => dashCooldown;
+	public float DashCooldown => dashCooldown * Perks.DashCooldown;
 	public float DashCooldownLeft => Mathf.Max(dashCooldownTimer, 0f);
 
 	/*speed boost after absorbing a new element (AbsorbElement)*/
@@ -49,7 +49,7 @@ public partial class Player : CharacterBody2D, ICombatant
 	[Export] private float speedBoostMultiplier = 1.4f;
 	private float speedBoostTimer;
 	public bool IsSpeedBoosted => speedBoostTimer > 0;
-	private float SpeedMultiplier => IsSpeedBoosted ? speedBoostMultiplier : 1f;
+	private float SpeedMultiplier => (IsSpeedBoosted ? speedBoostMultiplier : 1f) * Perks.MoveSpeed;
 
 	/*element skill (R), which skill it is depends on the current element (Skills.cs)*/
 	private float skillCooldownTimer;
@@ -90,6 +90,15 @@ public partial class Player : CharacterBody2D, ICombatant
 	public bool IsDead => health <= 0;
 	public int Health => health;
 	public int MaxHealth => maxHealth;
+	public float SkillCooldown => Skills.GetCooldown(CurrentElement) * Perks.SkillCooldown;
+
+	/*Vitality perk (PerkChoice.cs)*/
+	public void AddMaxHealth(int amount)
+	{
+		maxHealth += amount;
+		Heal(amount);
+		EmitSignal(SignalName.HealthChanged, health, maxHealth);
+	}
 
 	/*true while walking into a portal / during a map transition, no input is read*/
 	public bool InputLocked { get; set; }
@@ -128,6 +137,7 @@ public partial class Player : CharacterBody2D, ICombatant
 		status = new StatusEffectHandler { Target = this, Sprite = animatedSprite };
 		AddChild(status);
 
+		maxHealth += Perks.MaxHealthBonus;
 		health = maxHealth;
 		/*continuing a saved playthrough (SaveManager.cs)*/
 		if (SaveManager.Instance != null && SaveManager.Instance.TryTakePendingRun(out var savedPosition, out int savedHealth, out var savedElement))
@@ -165,6 +175,8 @@ public partial class Player : CharacterBody2D, ICombatant
 		}
 		SetElement(element);
 		FloatingText.Show(this, "+" + element.ToString().Capitalize(), ElementVisuals.GetColor(element), 14f);
+		/*Absorber perk (Perks.cs)*/
+		Heal(Perks.AbsorbHeal);
 		SfxManager.Play("absorb");
 	}
 
@@ -191,6 +203,7 @@ public partial class Player : CharacterBody2D, ICombatant
 	{
 		if (IsDead)
 			return;
+		amount = Mathf.Max(1, Mathf.RoundToInt(amount * Perks.DamageTaken));
 		health = Mathf.Max(health - amount, 0);
 		EmitSignal(SignalName.HealthChanged, health, maxHealth);
 		FloatingText.Show(this, amount.ToString(), isBonus ? FloatingText.BonusColor : FloatingText.DamageColor);
@@ -410,7 +423,7 @@ public partial class Player : CharacterBody2D, ICombatant
 		Vector2 aim = direction != Vector2.Zero ? direction.Normalized() : DirectionToVector(lastDirection);
 		if (!Skills.Cast(this, CurrentElement, aim))
 			return;
-		skillCooldownTimer = Skills.GetCooldown(CurrentElement);
+		skillCooldownTimer = SkillCooldown;
 		SfxManager.Play("skill");
 		UpdateLastDirection(aim);
 		isAttacking = true;
@@ -426,7 +439,7 @@ public partial class Player : CharacterBody2D, ICombatant
 			canAirDash = false;
 		dashDirection = direction != Vector2.Zero ? direction.Normalized() : DirectionToVector(lastDirection);
 		dashTimer = dashTime;
-		dashCooldownTimer = dashCooldown;
+		dashCooldownTimer = DashCooldown;
 		SfxManager.Play("dash");
 		isAttacking = false;
 		UpdateLastDirection(dashDirection);

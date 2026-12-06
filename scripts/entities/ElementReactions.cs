@@ -54,39 +54,42 @@ public static class ElementReactions
 		switch (reaction.Name)
 		{
 			case "Electrocute":
-				target.TakeDamage(20, true);
+				target.TakeDamage(Damage(target, 20), true);
 				foreach (var other in Neighbours(target, SpreadRange))
 				{
-					other.TakeDamage(10, true);
+					other.TakeDamage(Damage(other, 10), true);
 					other.ApplyStatus(ElementType.LIGHTNING);
 				}
 				break;
 			case "Steam Blast":
-				target.TakeDamage(15, true);
+				target.TakeDamage(Damage(target, 15), true);
 				foreach (var other in Neighbours(target, 50f))
-					other.TakeDamage(15, true);
+					other.TakeDamage(Damage(other, 15), true);
 				break;
 			case "Wildfire":
-				target.TakeDamage(6, true);
+				target.TakeDamage(Damage(target, 6), true);
 				status.Apply(ElementType.FIRE);
 				foreach (var other in Neighbours(target, SpreadRange))
 					other.ApplyStatus(ElementType.FIRE);
 				break;
 			case "Toxic Spread":
-				target.TakeDamage(4, true);
+				target.TakeDamage(Damage(target, 4), true);
 				status.Apply(ElementType.POISON);
 				foreach (var other in Neighbours(target, SpreadRange))
 					other.ApplyStatus(ElementType.POISON);
 				break;
 			case "Quagmire":
-				target.TakeDamage(5, true);
+				target.TakeDamage(Damage(target, 5), true);
 				status.Stun(2f);
 				break;
 			case "Toxic Blaze":
-				target.TakeDamage(25, true);
+				target.TakeDamage(Damage(target, 25), true);
 				break;
 		}
 	}
+
+	/*Catalyst perk makes reactions on enemies stronger (Perks.cs)*/
+	private static int Damage(ICombatant who, int damage) => who is Enemy ? Mathf.RoundToInt(damage * Perks.Reaction) : damage;
 
 	/*enemies close to an enemy target (a reaction on the player only hits the player)*/
 	private static System.Collections.Generic.IEnumerable<Enemy> Neighbours(ICombatant target, float range)

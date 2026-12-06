@@ -137,12 +137,14 @@ public partial class Player
 		var color = ElementVisuals.GetColor(CurrentElement);
 		BeginMove("attack2");
 		/*hits with the element before letting go of it*/
-		bool hit = HitEnemiesAround(GlobalPosition, burstRadius, burstDamage, 260f);
+		/*Big Blast perk makes it bigger and stronger (Perks.cs)*/
+		float radius = burstRadius * Perks.Burst;
+		bool hit = HitEnemiesAround(GlobalPosition, radius, Mathf.RoundToInt(burstDamage * Perks.Burst), 260f);
 
 		var points = new Vector2[33];
 		for (int i = 0; i < points.Length; i++)
 		{
-			var point = Vector2.Right.Rotated(Mathf.Tau * i / (points.Length - 1)) * burstRadius;
+			var point = Vector2.Right.Rotated(Mathf.Tau * i / (points.Length - 1)) * radius;
 			points[i] = new Vector2(point.X, point.Y * 0.6f);
 		}
 		var ring = new Line2D { Points = points, Width = 4f, DefaultColor = color, Scale = Vector2.One * 0.1f, ZIndex = 3 };
