@@ -131,4 +131,40 @@ public abstract partial class Enemy
 		tween.TweenProperty(aura, "scale", Vector2.One * 1.15f, 0.4);
 		tween.TweenProperty(aura, "scale", Vector2.One * 0.9f, 0.4);
 	}
+	/*extra wind-up before big attacks so the player has time to see the warning and dodge:
+	  bosses always, elites and second attacks a bit less, normal attacks none*/
+	private float WarningTime(string attackName)
+	{
+		if (BossLevel > 0)
+			return 0.45f;
+		if (IsElite || attackName == "attack2")
+			return 0.25f;
+		return 0f;
+	}
+
+	/*red circle on the ground where the attack will hit, it fills up until the hit lands*/
+	private void ShowTelegraph(float time)
+	{
+		var center = GlobalPosition + new Vector2(facingLeft ? -attackRange / 2 : attackRange / 2, shadowOffsetY * 0.8f);
+		var points = new Vector2[24];
+		for (int i = 0; i < points.Length; i++)
+		{
+			var point = Vector2.Right.Rotated(Mathf.Tau * i / points.Length) * attackRange;
+			points[i] = new Vector2(point.X, point.Y * 0.6f);
+		}
+
+		var warning = new Node2D();
+		var fill = new Polygon2D { Polygon = points, Color = new Color(1f, 0.1f, 0.1f, 0.3f), Scale = Vector2.One * 0.1f };
+		var outline = new Line2D { Points = points, Closed = true, Width = 1.5f, DefaultColor = new Color(1f, 0.25f, 0.2f, 0.85f) };
+		warning.AddChild(fill);
+		warning.AddChild(outline);
+		Node parent = GetTree().CurrentScene is Level level ? level.GroundEffects : GetParent();
+		parent.AddChild(warning);
+		warning.GlobalPosition = center;
+
+		var tween = warning.CreateTween();
+		tween.TweenProperty(fill, "scale", Vector2.One, time);
+		tween.TweenProperty(warning, "modulate:a", 0.0, 0.15);
+		tween.TweenCallback(Callable.From(warning.QueueFree));
+	}
 }

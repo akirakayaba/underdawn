@@ -140,6 +140,16 @@ public abstract partial class Enemy : CharacterBody2D, ICombatant
 
 		/*the second attack can hit more than once, each hit lands at its hit time*/
 		var (attackName, damage, hitTimes) = ChooseAttack();
+
+		/*big attacks get a red warning on the ground first (EnemyVariants.cs)*/
+		float warning = WarningTime(attackName);
+		if (warning > 0)
+		{
+			ShowTelegraph(warning + hitTimes[0]);
+			await ToSignal(GetTree().CreateTimer(warning), SceneTreeTimer.SignalName.Timeout);
+			if (IsDead)
+				return;
+		}
 		bool hasAttackAnimation = PlayAnimation(attackName);
 		float elapsed = 0f;
 		foreach (float hitTime in hitTimes)
