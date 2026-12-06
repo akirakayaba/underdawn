@@ -148,8 +148,7 @@ public partial class SaveManager : Node
 	/*replaces every key on the action with this one key*/
 	public void Rebind(string action, InputEventKey key)
 	{
-		InputMap.ActionEraseEvents(action);
-		InputMap.ActionAddEvent(action, new InputEventKey { PhysicalKeycode = key.PhysicalKeycode });
+		SetKey(action, key.PhysicalKeycode);
 		config.SetValue("controls", action, (long)key.PhysicalKeycode);
 		Save();
 	}
@@ -173,9 +172,19 @@ public partial class SaveManager : Node
 		{
 			if (!InputMap.HasAction(action) || !config.HasSectionKey("controls", action))
 				continue;
-			InputMap.ActionEraseEvents(action);
-			InputMap.ActionAddEvent(action, new InputEventKey { PhysicalKeycode = (Key)(long)config.GetValue("controls", action) });
+			SetKey(action, (Key)(long)config.GetValue("controls", action));
 		}
+	}
+
+	/*swaps the keyboard key of an action, gamepad buttons on it stay*/
+	private static void SetKey(string action, Key key)
+	{
+		foreach (var inputEvent in InputMap.ActionGetEvents(action))
+		{
+			if (inputEvent is InputEventKey)
+				InputMap.ActionEraseEvent(action, inputEvent);
+		}
+		InputMap.ActionAddEvent(action, new InputEventKey { PhysicalKeycode = key });
 	}
 
 	/*name of the first key on the action, for the hud / tutorial / options menu*/

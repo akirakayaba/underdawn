@@ -4,7 +4,10 @@ ever-changing threats. The player will have to constantly adapt on the go, makin
 
 ## Controls (can be changed in Options)
 Move WASD, attack J / K (hold for a charged hit, J J K = spin), skill L, element burst I,
-absorb element / enter portal F, jump Space, dash Shift, pause Esc
+absorb element / enter portal F, jump Space, dash Shift, map M, pause Esc
+
+Gamepad: move left stick / d-pad, attack X / Y, jump A, dash B, skill RB, burst LB,
+absorb element / enter portal RT, map Back, pause Start
 
 ## How a run goes
 1. **The Grassland** (map 1, `grassland.tscn`): 4 waves. Wave 1 is a plain fight, wave 2 has a
