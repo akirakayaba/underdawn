@@ -27,7 +27,7 @@ public partial class PauseManager : Node
 	public override void _Input(InputEvent @event)
 	{
 		/*Esc closes the options menu first (OptionsMenu.cs)*/
-		if (@event.IsActionPressed("ui_cancel") && !OptionsMenu.IsOpen)
+		if (@event.IsActionPressed("ui_cancel") && !OptionsMenu.IsOpen && !ElementChart.IsOpen)
 			Pauser();
 	}
 

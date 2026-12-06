@@ -34,6 +34,11 @@ public partial class PauseMenu : CanvasLayer
 		OptionsMenu.Open(GetNode<Button>("VBoxContainer/OptionsButton"));
 	}
 
+	private void ElementChartButton()
+	{
+		ElementChart.Open(GetNode<Button>("VBoxContainer/ChartButton"));
+	}
+
 	private void MainMenu()
 	{
 		PauseManager.Instance.MainMenu();
