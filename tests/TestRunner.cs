@@ -581,6 +581,36 @@ public partial class TestRunner : Node
 		GD.PushError(marker);
 		await Wait(0.1);
 		Check("error in the log file", System.IO.File.ReadAllText(ErrorLogger.LogPath).Contains(marker));
+
+		/*an exception in game code (here a deferred call) is caught by godot and logged*/
+		string thrown = "test exception " + Time.GetTicksMsec();
+		Callable.From(() => throw new InvalidOperationException(thrown)).CallDeferred();
+		await Wait(0.1);
+		Check("exception in the log file", System.IO.File.ReadAllText(ErrorLogger.LogPath).Contains(thrown));
+
+		/*crash report: reason, game state and the end of the log*/
+		/*the tests share the game's log folder: real crash reports are moved aside
+		  so the "keep 5" cleanup can't delete them, and put back at the end*/
+		var folder = System.IO.Path.GetDirectoryName(ErrorLogger.LogPath);
+		var real = System.IO.Directory.GetFiles(folder, "crash_*.txt");
+		foreach (var file in real)
+			System.IO.File.Move(file, file + ".keep", true);
+		var report = ErrorLogger.WriteCrashReport("test crash reason");
+		string text = report != null ? System.IO.File.ReadAllText(report) : "";
+		Check("crash report written", text.Contains("test crash reason") && text.Contains("Scene: res://grassland.tscn") && text.Contains(thrown), report ?? "no file");
+
+		/*the session file of this run is there, so starting a session again sees a crash*/
+		var unclean = ErrorLogger.StartSession();
+		Check("unclean exit detected", unclean != null && System.IO.File.ReadAllText(unclean).Contains("did not close normally"));
+
+		for (int i = 0; i < 6; i++)
+			ErrorLogger.WriteCrashReport("test crash " + i);
+		var after = System.IO.Directory.GetFiles(folder, "crash_*.txt");
+		Check("only the newest 5 reports kept", after.Length <= 5, after.Length.ToString());
+		foreach (var file in after)
+			System.IO.File.Delete(file);
+		foreach (var file in real)
+			System.IO.File.Move(file + ".keep", file, true);
 	}
 
 	// ---- maps, portal, waves (sprint 3) ----

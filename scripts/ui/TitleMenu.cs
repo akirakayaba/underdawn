@@ -16,6 +16,30 @@ public partial class TitleMenu : Control
 		continueButton.Visible = SaveManager.Instance.HasRun;
 		(continueButton.Visible ? continueButton : GetNode<Button>("VBoxContainer/StartButton")).GrabFocus();
 		AddAtmosphere();
+		ShowCrashNotice();
+	}
+
+	/*after a crash the player is told where the report is, to send it to us*/
+	private void ShowCrashNotice()
+	{
+		var report = ErrorLogger.TakePreviousCrashReport();
+		if (report == null)
+			return;
+		var notice = new Label
+		{
+			Name = "CrashNotice",
+			Text = "The game closed unexpectedly last time. A crash report was saved to:\n" + report,
+			HorizontalAlignment = HorizontalAlignment.Center,
+			Modulate = new Color(1f, 0.75f, 0.6f),
+			AnchorLeft = 0,
+			AnchorRight = 1,
+			AnchorTop = 1,
+			AnchorBottom = 1,
+			OffsetTop = -90,
+			OffsetBottom = -40
+		};
+		notice.AddThemeFontSizeOverride("font_size", 14);
+		AddChild(notice);
 	}
 
 	/*the background slowly drifts and embers float up (title screen look)*/
