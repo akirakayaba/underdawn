@@ -114,7 +114,7 @@ public partial class Minimap : Control
 		}
 
 		DrawRect(area, Border, false, 2f);
-		DrawString(ThemeDB.FallbackFont, new Vector2(4, Size.Y - 4), $"[{SaveManager.KeyName("minimap")}] {(large ? "close" : "map")}",
+		DrawString(ThemeDB.FallbackFont, new Vector2(4, Size.Y - 4), $"[{SaveManager.KeyName("minimap")}] {(large ? "Close" : "Map")}",
 			HorizontalAlignment.Left, -1, 10, new Color(1, 1, 1, 0.7f));
 	}
 
