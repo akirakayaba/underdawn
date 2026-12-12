@@ -1,5 +1,13 @@
 Underdawn is a top-down roguelike action video game made for PC players who want fast-paced gameplay with changing combat styles. Unlike other roguelike games that have strict character builds, Underdawn challenges players to fight through different objectives in waves, and steal defeated enemies' elemental abilities to alter their effectiveness against ever-changing threats. The player will have to constantly adapt on the go, making quick decisions to survive.
 
+## Screenshots
+
+| Title Screen | Combat |
+| :---: | :---: |
+| ![Title Screen](other/screenshots/screenshot1.png) | ![Combat](other/screenshots/screenshot2.png) |
+| **Elemental Burst Attack** | **Boss Encounter** |
+| ![Elemental Burst](other/screenshots/screenshot3.png) | ![Boss Fight](other/screenshots/screenshot4.png) |
+
 ## Team Members and Main Responsibilities
 * **Gavin Mills** – Lead game designer and scrum master (sprint tracking, milestone management, gameplay/wave balance, and project documentation)
 * **Rahul Krishna Vihar Anilkumar** – Core game logic and physics systems
@@ -14,6 +22,8 @@ Underdawn is a top-down roguelike action video game made for PC players who want
 * **Status effects:** Each elemental ability gives the attacked person a status effect (for example, lit on fire, frozen from ice, etc).
 * **Gained-ability sprint:** When absorbing an elemental ability, you gain a speed increase for a short period of time.
 * **Wave-based arena progression:** You play through randomized waves with different objectives that also contain environmental hazards, mini-bosses, and boss encounters.
+
+<img src="other/screenshots/screenshot5.png" alt="Element Chart" width="700" />
 
 ## Tech Stack and Versions
 * **Game Engine:** Godot Engine `4.7.2-stable` (.NET / Mono)
