@@ -7,7 +7,9 @@
 //				  grow in open ground, a few more obstacles go missing here and
 //				  there, and the rest are flipped and slightly recoloured.
 //				  nothing is put in the pit, walls, on platforms or paths, or next
-//				  to the start, portals or spawn points
+//				  to the start, portals or spawn points, and anything added keeps
+//				  a gap around it so it can never block a way through.
+//				  landmarks (the giant skeleton king) are never moved or copied
 //				the random seed is saved with the run (RunStats.Seed), so continuing
 //				a save looks the same, a new run looks different
 
@@ -29,6 +31,11 @@ public static class LevelVariation
 	private const float GroveRadius = 120f;
 	private const float ObstacleSpacing = 70f;
 	private const float KeepAwayDistance = 140f;
+	/*free space left around the solid base of an added obstacle, wider than the player*/
+	private const float PathGap = 40f;
+
+	/*one of a kind props that stay exactly where they were placed by hand*/
+	private static readonly string[] Landmarks = { "Lich" };
 
 	private record Weather(string Name, Color Tint, string Particles, bool Night);
 
@@ -148,7 +155,8 @@ public static class LevelVariation
 		var objects = level.GetNodeOrNull<Node2D>("Objects");
 		if (objects == null)
 			return;
-		var obstacles = AllSprites(objects).Where(sprite => sprite.Texture != null && Bounds(sprite).Size.Y >= MinObstacleHeight).ToList();
+		var obstacles = AllSprites(objects).Where(sprite => sprite.Texture != null && Bounds(sprite).Size.Y >= MinObstacleHeight
+			&& !Landmarks.Any(name => sprite.Name.ToString().StartsWith(name))).ToList();
 		if (obstacles.Count == 0)
 			return;
 
@@ -185,6 +193,13 @@ public static class LevelVariation
 		foreach (var sprite in obstacles)
 			Restyle(sprite, random, weather);
 
+		/*the solid bases that are staying (removed sprites are skipped), including
+		  animated props and landmarks, which are not in the obstacle list*/
+		var solids = objects.GetChildren().OfType<Node2D>()
+			.SelectMany(node => node is Sprite2D or AnimatedSprite2D ? new[] { node } : node.GetChildren().OfType<Node2D>().ToArray())
+			.Where(node => !node.IsQueuedForDeletion())
+			.Select(SolidArea).OfType<Rect2>().ToList();
+
 		/*new groves / piles: copies of one kind of obstacle bunched up in open ground*/
 		var bases = obstacles.Select(Base).ToList();
 		int toAdd = removed + random.RandiRange(6, 12);
@@ -200,12 +215,57 @@ public static class LevelVariation
 				var spot = center + Vector2.Right.Rotated(random.RandfRange(0, Mathf.Tau)) * random.RandfRange(0, GroveRadius);
 				if (!Open(spot, bases))
 					continue;
+				var solid = SolidArea(template);
+				if (solid is Rect2 area)
+				{
+					/*where the base would end up if the copy was put on this spot*/
+					area.Position += spot - Base(template);
+					var room = area.Grow(PathGap);
+					if (solids.Any(other => room.Intersects(other)) || TouchesWall(room, masks))
+						continue;
+					solids.Add(area);
+				}
 				Place(template, spot, random, weather);
 				bases.Add(spot);
 				size--;
 				toAdd--;
 			}
 		}
+	}
+
+	/*the area a prop blocks (the collision added by PropCollisions / Trees /
+	  AutoCollisions), null when it can be walked over*/
+	private static Rect2? SolidArea(Node2D prop)
+	{
+		Rect2? area = null;
+		foreach (var shape in prop.GetChildren().OfType<StaticBody2D>().SelectMany(body => body.GetChildren().OfType<CollisionShape2D>()))
+		{
+			var rect = shape.GetGlobalTransform() * shape.Shape.GetRect();
+			area = area is Rect2 other ? other.Merge(rect) : rect;
+		}
+		return area;
+	}
+
+	/*true when any part of the area is inside a wall / the pit*/
+	private static bool TouchesWall(Rect2 area, List<(MaskCollision mask, Image image)> masks)
+	{
+		foreach (var (mask, image) in masks)
+		{
+			/*steps of one mask pixel so thin walls are not skipped*/
+			float step = mask.MaskScale;
+			for (float y = area.Position.Y; y < area.End.Y + step; y += step)
+			{
+				for (float x = area.Position.X; x < area.End.X + step; x += step)
+				{
+					var pixel = (mask.ToLocal(new Vector2(Mathf.Min(x, area.End.X), Mathf.Min(y, area.End.Y))) / mask.MaskScale).Floor();
+					if (pixel.X < 0 || pixel.Y < 0 || pixel.X >= image.GetWidth() || pixel.Y >= image.GetHeight())
+						continue;
+					if (image.GetPixel((int)pixel.X, (int)pixel.Y).A > 0.5f)
+						return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	private static void Place(Sprite2D template, Vector2 spot, RandomNumberGenerator random, Weather weather)
