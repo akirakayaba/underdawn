@@ -13,7 +13,7 @@ config_version=5
 config/name="UnderDawn"
 run/main_scene="uid://cf44hroebpfw6"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
-config/icon="res://other/icon.svg"
+config/icon="uid://d1nuyrquohdf4"
 
 [autoload]
 

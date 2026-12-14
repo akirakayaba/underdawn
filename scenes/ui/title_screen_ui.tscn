@@ -22,7 +22,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_eveek")
 
-[node name="Background" type="TextureRect" parent="."]
+[node name="Background" type="TextureRect" parent="." unique_id=1671886266]
 modulate = Color(0.55, 0.55, 0.62, 1)
 texture_filter = 1
 layout_mode = 1
@@ -38,7 +38,7 @@ texture = ExtResource("2_bg")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="Dawn" type="TextureRect" parent="."]
+[node name="Dawn" type="TextureRect" parent="." unique_id=1915049603]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -49,7 +49,7 @@ mouse_filter = 2
 texture = SubResource("GradientTexture2D_dawn")
 expand_mode = 1
 
-[node name="Tagline" type="Label" parent="."]
+[node name="Tagline" type="Label" parent="." unique_id=1386824599]
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
@@ -62,24 +62,6 @@ theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 18
 text = "Steal their elements. Survive until dawn."
 horizontal_alignment = 1
-
-[node name="Footer" type="Label" parent="."]
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -420.0
-offset_top = -34.0
-offset_right = -14.0
-offset_bottom = -10.0
-grow_horizontal = 0
-grow_vertical = 0
-theme_override_colors/font_color = Color(0.85, 0.8, 0.75, 0.6)
-theme_override_font_sizes/font_size = 14
-text = "WASD move   J / K attack   L skill   I burst   F absorb"
-horizontal_alignment = 2
 
 [node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=172568134]
 layout_mode = 1
